@@ -1,0 +1,17 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # No registrarse a sí mismo: este nodo ES el servidor central de registro
+    register-with-eureka: false
+    # No intentar obtener registros de otros servidores Eureka (modo standalone / nodo único)
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/

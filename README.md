@@ -65,6 +65,81 @@ Para detener:
 docker compose down
 ```
 
+## Guía Rápida de Comandos (PowerShell)
+
+Una vez iniciado el sistema (ya sea con Docker o con Maven), puedes abrir una terminal de PowerShell y ejecutar los siguientes comandos en orden:
+
+### 1. Pacientes (`patient-service` :8081)
+
+**Listar todos los pacientes existentes**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8081/patients" -Method Get
+```
+
+**Agregar un nuevo paciente**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8081/patients" -Method Post -ContentType "application/json" -Body '{"firstName":"Mariana","lastName":"Suarez","email":"mariana.suarez@ejemplo.com","phone":"+54 11 9999 8888"}'
+```
+
+**Consultar el paciente por su ID**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8081/patients/1" -Method Get
+```
+
+---
+
+### 2. Citas (`appointment-service` :8082)
+
+**Prueba de validación: Intentar reservar cita con paciente inexistente (Retorna `404 Not Found`)**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Post -ContentType "application/json" -Body '{"patientId":99999,"doctorName":"Dr. Roberto Gomez","dateTime":"2026-11-28T10:00:00","reason":"Chequeo"}'
+```
+
+**Reservar una cita médica exitosa (con paciente válido `patientId: 1`)**:
+> Esta llamada valida al paciente vía OpenFeign, guarda la cita y despacha automáticamente la notificación.
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Post -ContentType "application/json" -Body '{"patientId":1,"doctorName":"Dr. Roberto Gomez","dateTime":"2026-11-28T10:00:00","reason":"Chequeo general"}'
+```
+
+**Prueba de conflicto de agenda: Intentar solapar cita con el mismo médico (Retorna `409 Conflict`)**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Post -ContentType "application/json" -Body '{"patientId":2,"doctorName":"Dr. Roberto Gomez","dateTime":"2026-11-28T10:00:00","reason":"Segunda consulta horario ocupado"}'
+```
+
+**Consultar todas las citas agendadas**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Get
+```
+
+---
+
+### 3. Notificaciones (`notification-service` :8083)
+
+**Ver todas las notificaciones generadas en el sistema**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8083/notifications" -Method Get
+```
+
+**Filtrar notificaciones por paciente (`patientId: 1`)**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8083/notifications?patientId=1" -Method Get
+```
+
+**Consultar una notificación por su ID**:
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8083/notifications/1" -Method Get
+```
+
+---
+
+### 4. Monitoreo y Consolas Web
+
+- **Dashboard Eureka**: `http://localhost:8761` (Muestra los 3 microservicios registrados en estado `UP`).
+- **Consola H2 Pacientes**: `http://localhost:8081/h2-console` (`jdbc:h2:mem:patients`, user `sa`, sin pass).
+- **Consola H2 Citas**: `http://localhost:8082/h2-console` (`jdbc:h2:mem:appointments`, user `sa`, sin pass).
+- **Consola H2 Notificaciones**: `http://localhost:8083/h2-console` (`jdbc:h2:mem:notifications`, user `sa`, sin pass).
+
+
 ### Con Maven
 
 Cada servicio se compila y se levanta por separado.
@@ -72,6 +147,10 @@ Cada servicio se compila y se levanta por separado.
 En Windows:
 
 ```powershell
+# eureka-server (puerto 8761 - levantar primero)
+cd eureka-server
+.\mvnw.cmd spring-boot:run
+
 # patient-service (puerto 8081)
 cd patient-service
 .\mvnw.cmd spring-boot:run
@@ -79,7 +158,16 @@ cd patient-service
 # appointment-service (puerto 8082)
 cd appointment-service
 .\mvnw.cmd spring-boot:run
+
+# notification-service (puerto 8083)
+cd notification-service
+.\mvnw.cmd spring-boot:run
 ```
+
+#### Panel de Eureka Server (:8761)
+
+- Dashboard web: `http://localhost:8761`
+- Registro de apps: `http://localhost:8761/eureka/apps`
 
 #### Endpoints de `patient-service` (:8081)
 
@@ -101,7 +189,7 @@ cd appointment-service
 - `GET http://localhost:8082/appointments` (Lista todas las citas)
 - `GET http://localhost:8082/appointments?patientId=1` (Filtra citas de un paciente)
 - `GET http://localhost:8082/appointments/{id}` (Consulta cita por ID)
-- `POST http://localhost:8082/appointments` (Reserva cita con validación y regla de conflicto anti-solapamiento)
+- `POST http://localhost:8082/appointments` (Reserva cita con validación de paciente, regla de conflicto anti-solapamiento y notificación automática)
   ```json
   {
     "patientId": 1,
@@ -110,8 +198,27 @@ cd appointment-service
     "reason": "Control médico"
   }
   ```
+  *Validación de paciente*: Consulta a `patient-service` vía OpenFeign y Eureka; si el paciente no existe, responde `404 Not Found`.
   *Regla de conflicto*: Si el médico o el paciente ya tienen una cita agendada en la misma fecha y hora, responde `409 Conflict`.
+  *Notificación automática*: Al confirmar la cita, despacha la notificación a `notification-service` vía OpenFeign.
 - Consola H2: `http://localhost:8082/h2-console` (JDBC URL `jdbc:h2:mem:appointments`, user `sa`, sin password)
+
+#### Endpoints de `notification-service` (:8083)
+
+- `GET http://localhost:8083/notifications` (Lista todas las notificaciones)
+- `GET http://localhost:8083/notifications?patientId=1` (Filtra notificaciones de un paciente)
+- `GET http://localhost:8083/notifications?appointmentId=1` (Filtra notificaciones de una cita)
+- `GET http://localhost:8083/notifications/{id}` (Consulta notificación por ID)
+- `POST http://localhost:8083/notifications` (Crea / registra una notificación)
+  ```json
+  {
+    "appointmentId": 1,
+    "patientId": 1,
+    "recipientEmail": "carlos.mendoza@ejemplo.com",
+    "message": "Su cita médica con Dra. Maria Lopez ha sido confirmada para 2026-11-20T10:00:00"
+  }
+  ```
+- Consola H2: `http://localhost:8083/h2-console` (JDBC URL `jdbc:h2:mem:notifications`, user `sa`, sin password)
 
 ## Docker
 
@@ -132,9 +239,9 @@ no pisar el jar construido con artefactos de la build local.
 - [x] Sesion 2 - H2 y persistencia
 - [x] Sesion 3 - POST /patients
 - [x] Sesion 4 - segundo servicio y regla de conflicto
-- [ ] Sesion 5 - Eureka server y registro de servicios
-- [ ] Sesion 6 - comunicacion entre servicios
-- [ ] Sesion 7 - notification-service
+- [x] Sesion 5 - Eureka server y registro de servicios
+- [x] Sesion 6 - comunicacion entre servicios
+- [x] Sesion 7 - notification-service
 - [x] Sesion 8 - Docker
 
 ## Nota sobre H2 en memoria

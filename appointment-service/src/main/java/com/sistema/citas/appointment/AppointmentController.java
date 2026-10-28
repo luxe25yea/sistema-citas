@@ -15,6 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.sistema.citas.appointment.client.CreateNotificationRequest;
+import com.sistema.citas.appointment.client.NotificationClient;
+import com.sistema.citas.appointment.client.PatientClient;
+import com.sistema.citas.appointment.client.PatientResponse;
+
+import feign.FeignException;
 import jakarta.validation.Valid;
 
 /**
@@ -26,10 +32,17 @@ import jakarta.validation.Valid;
 public class AppointmentController {
 
     private final AppointmentRepository appointmentRepository;
+    private final PatientClient patientClient;
+    private final NotificationClient notificationClient;
 
     // Inyección de dependencias por constructor
-    public AppointmentController(AppointmentRepository appointmentRepository) {
+    public AppointmentController(
+            AppointmentRepository appointmentRepository,
+            PatientClient patientClient,
+            NotificationClient notificationClient) {
         this.appointmentRepository = appointmentRepository;
+        this.patientClient = patientClient;
+        this.notificationClient = notificationClient;
     }
 
     /**
@@ -76,6 +89,20 @@ public class AppointmentController {
      */
     @PostMapping
     public ResponseEntity<Appointment> create(@Valid @RequestBody CreateAppointmentRequest request) {
+        // Validación preliminar: Verifica que el paciente exista en patient-service vía OpenFeign
+        PatientResponse patient;
+        try {
+            patient = patientClient.findById(request.patientId());
+        } catch (FeignException.NotFound e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "No se puede reservar la cita: el paciente con id " + request.patientId() + " no existe.");
+        } catch (FeignException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo contactar a patient-service para validar al paciente. Intente más tarde.");
+        }
+
         // Regla de conflicto 1: Verifica si el médico ya está ocupado en ese horario
         if (appointmentRepository.existsByDoctorNameAndDateTimeAndStatusNot(
                 request.doctorName(),
@@ -106,6 +133,25 @@ public class AppointmentController {
                 request.reason()
         );
         Appointment saved = appointmentRepository.save(appointment);
+
+        // Envío desacoplado de la notificación hacia notification-service vía OpenFeign
+        try {
+            String message = String.format(
+                    "Su cita médica con %s para el %s ha sido confirmada.",
+                    saved.getDoctorName(),
+                    saved.getDateTime()
+            );
+            notificationClient.sendNotification(new CreateNotificationRequest(
+                    saved.getId(),
+                    patient.id(),
+                    patient.email(),
+                    message
+            ));
+        } catch (Exception e) {
+            // Tolerancia a fallos: La indisponibilidad del servicio de notificaciones no aborta la reserva
+            System.err.println("Advertencia: No se pudo enviar la notificación para la cita "
+                    + saved.getId() + ": " + e.getMessage());
+        }
 
         // Construcción de la URI del nuevo recurso creado (/appointments/{id})
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
