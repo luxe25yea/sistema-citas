@@ -40,6 +40,7 @@ eureka-server :8761
 | Spring Cloud            | 2025.1.3       |
 | Spring Data JPA + H2    | (en memoria)   |
 | Build                   | Maven Wrapper  |
+| Frontend                | React 19 + Vite + TypeScript + Tailwind CSS |
 
 ## Como ejecutar
 
@@ -201,6 +202,7 @@ cd notification-service
   *Validación de paciente*: Consulta a `patient-service` vía OpenFeign y Eureka; si el paciente no existe, responde `404 Not Found`.
   *Regla de conflicto*: Si el médico o el paciente ya tienen una cita agendada en la misma fecha y hora, responde `409 Conflict`.
   *Notificación automática*: Al confirmar la cita, despacha la notificación a `notification-service` vía OpenFeign.
+- `DELETE http://localhost:8082/appointments/{id}` (Cancela la cita: pasa su estado a `CANCELLED` y libera el turno; responde `204 No Content`)
 - Consola H2: `http://localhost:8082/h2-console` (JDBC URL `jdbc:h2:mem:appointments`, user `sa`, sin password)
 
 #### Endpoints de `notification-service` (:8083)
@@ -219,6 +221,50 @@ cd notification-service
   }
   ```
 - Consola H2: `http://localhost:8083/h2-console` (JDBC URL `jdbc:h2:mem:notifications`, user `sa`, sin password)
+
+## Frontend
+
+Aplicación SPA en `frontend/` construida con **React 19 + Vite + TypeScript + Tailwind CSS**.
+
+### Con Docker (recomendado)
+
+```powershell
+docker compose up --build
+```
+
+Luego abre `http://localhost:3000`. El contenedor `frontend` es nginx: sirve la SPA y hace
+de reverse proxy hacia los microservicios, así que **no hace falta configurar CORS**.
+
+### En desarrollo (hot reload)
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Vite levanta `http://localhost:5173` y redirige `/api/patients`, `/api/appointments` y
+`/api/notifications` a los puertos 8081, 8082 y 8083 respectivamente (ver `vite.config.ts`).
+El puerto 3000 queda reservado para el contenedor de nginx, así que ambos pueden convivir.
+
+### Pantallas
+
+| Ruta              | Descripción                                                        |
+|-------------------|--------------------------------------------------------------------|
+| `/`               | Panel con contadores de pacientes, citas y notificaciones           |
+| `/pacientes`      | Listado y búsqueda de pacientes                                     |
+| `/pacientes/nuevo`| Alta de paciente (valida email duplicado → `409`)                   |
+| `/citas`          | Agenda con filtro por paciente y acción de cancelar                 |
+| `/citas/nueva`    | Reserva de cita (valida paciente vía Feign y conflictos → `409`)     |
+| `/notificaciones` | Bandeja de notificaciones con filtros por paciente y cita           |
+| `/servicios`      | Estado de los microservicios y accesos a Eureka / consolas H2        |
+
+### Manejo de errores del backend
+
+Los `@RestControllerAdvice` exponen el motivo real en el campo `message` del JSON
+(`404` paciente inexistente, `409` email duplicado o conflicto de agenda, `503` servicio
+caído) y los `400` incluyen un mapa `errors` con el detalle por campo. El front muestra
+esos mensajes directamente en el formulario o en un banner.
 
 ## Docker
 
@@ -243,6 +289,7 @@ no pisar el jar construido con artefactos de la build local.
 - [x] Sesion 6 - comunicacion entre servicios
 - [x] Sesion 7 - notification-service
 - [x] Sesion 8 - Docker
+- [x] Sesion 9 - frontend React + Vite + TypeScript (SPA con proxy nginx)
 
 ## Nota sobre H2 en memoria
 

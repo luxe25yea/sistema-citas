@@ -1,0 +1,60 @@
+/**
+ * Tipos que reflejan exactamente los contratos JSON expuestos por los
+ * microservicios Spring Boot del proyecto.
+ */
+
+export interface Patient {
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+}
+
+export type AppointmentStatus = 'CONFIRMED' | 'CANCELLED'
+
+export interface Appointment {
+  id: number
+  patientId: number
+  doctorName: string
+  /** LocalDateTime sin zona horaria, formato ISO: 2026-11-28T10:00:00 */
+  dateTime: string
+  reason: string
+  status: AppointmentStatus
+}
+
+export interface Notification {
+  id: number
+  appointmentId: number
+  patientId: number
+  recipientEmail: string
+  message: string
+  createdAt: string
+  status: string
+}
+
+export interface CreatePatientInput {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+}
+
+export interface CreateAppointmentInput {
+  patientId: number
+  doctorName: string
+  /** Se envía como 2026-11-28T10:00:00 (sin sufijo Z para no desfasar la hora) */
+  dateTime: string
+  reason: string
+}
+
+/** Cuerpo de error que devuelven los @RestControllerAdvice y el handler por defecto de Spring */
+export interface ApiErrorBody {
+  timestamp?: string
+  status?: number
+  error?: string
+  message?: string
+  path?: string
+  /** Solo presente en errores 400 de Bean Validation */
+  errors?: Record<string, string>
+}

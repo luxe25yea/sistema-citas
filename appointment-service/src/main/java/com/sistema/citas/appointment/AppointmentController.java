@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -75,6 +76,28 @@ public class AppointmentController {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "No existe una cita con id " + id));
+    }
+
+    /**
+     * Endpoint DELETE /appointments/{id}
+     * Cancela una cita cambiando su estado a CANCELLED. Al quedar cancelada, deja
+     * de ocupar el turno del médico y del paciente (las reglas de conflicto ignoran
+     * las citas canceladas). Responde 204 No Content si la cancelación fue exitosa.
+     *
+     * @param id Identificador de la cita a cancelar
+     * @return HTTP 204 No Content, o 404 si la cita no existe
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> cancel(@PathVariable Long id) {
+        Appointment appointment = appointmentRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe una cita con id " + id));
+
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+        appointmentRepository.save(appointment);
+
+        return ResponseEntity.noContent().build();
     }
 
     /**

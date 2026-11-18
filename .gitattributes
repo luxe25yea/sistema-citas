@@ -1,0 +1,29 @@
+# Normaliza los finales de línea para que el proyecto compile igual en
+# Windows, Linux y dentro de los contenedores.
+# Sin esto, core.autocrlf=true rompe los scripts mvnw (shebang con CRLF).
+* text=auto eol=lf
+
+# Scripts de shell: siempre LF (se ejecutan dentro de contenedores Linux)
+*.sh text eol=lf
+mvnw text eol=lf
+
+# Scripts de Windows: siempre CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+mvnw.cmd text eol=crlf
+
+# Binarios y artefactos de build
+*.jar binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.svg text
+
+# Frontend
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+package-lock.json text eol=lf

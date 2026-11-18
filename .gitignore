@@ -13,3 +13,9 @@ target/
 *.log
 *.log.*
 HELP.md
+
+# Frontend (React + Vite)
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
