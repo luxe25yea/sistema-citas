@@ -1,20 +1,29 @@
 import type { ReactNode } from 'react'
 
-export type Tone = 'teal' | 'green' | 'red' | 'amber' | 'slate'
+export type BadgeTone = 'success' | 'danger' | 'warning' | 'neutral' | 'info' | 'brand'
 
-const TONES: Record<Tone, string> = {
-  teal: 'bg-teal-50 text-teal-700 ring-teal-200',
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  red: 'bg-rose-50 text-rose-700 ring-rose-200',
-  amber: 'bg-amber-50 text-amber-700 ring-amber-200',
-  slate: 'bg-slate-100 text-slate-600 ring-slate-200',
+const TONES: Record<BadgeTone, { chip: string; dot: string }> = {
+  success: { chip: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25', dot: 'bg-emerald-400' },
+  danger: { chip: 'bg-rose-500/10 text-rose-300 ring-rose-500/25', dot: 'bg-rose-400' },
+  warning: { chip: 'bg-amber-500/10 text-amber-300 ring-amber-500/25', dot: 'bg-amber-400' },
+  info: { chip: 'bg-sky-500/10 text-sky-300 ring-sky-500/25', dot: 'bg-sky-400' },
+  brand: { chip: 'bg-brand/10 text-brand ring-brand/25', dot: 'bg-brand' },
+  neutral: { chip: 'bg-slate-500/10 text-slate-300 ring-slate-500/20', dot: 'bg-slate-400' },
 }
 
-export function Badge({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
+interface BadgeProps {
+  tone?: BadgeTone
+  dot?: boolean
+  children: ReactNode
+}
+
+export function Badge({ tone = 'neutral', dot = true, children }: BadgeProps) {
+  const style = TONES[tone]
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${style.chip}`}
     >
+      {dot && <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />}
       {children}
     </span>
   )

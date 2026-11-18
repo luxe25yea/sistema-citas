@@ -1,10 +1,13 @@
+import { ArrowLeft, Save } from 'lucide-react'
 import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { ApiError, errorMessage } from '../api/http'
 import { createPatient } from '../api/patients'
+import { Button, buttonClass } from '../components/Button'
 import { Card, CardHeader } from '../components/Card'
-import { Banner } from '../components/Feedback'
+import { InlineAlert } from '../components/Feedback'
 import { Field, inputClass, inputErrorClass } from '../components/Field'
 import { PageHeader } from '../components/PageHeader'
 import type { CreatePatientInput } from '../types'
@@ -35,16 +38,15 @@ export function PatientNewPage() {
         email: form.email.trim(),
         phone: form.phone.trim(),
       })
-      navigate('/pacientes', {
-        state: { flash: `Paciente ${created.firstName} ${created.lastName} registrado con el ID #${created.id}.` },
+      toast.success('Paciente registrado', {
+        description: `${created.firstName} ${created.lastName} se guardó con el ID #${created.id}.`,
       })
+      navigate('/pacientes')
     } catch (cause) {
       if (cause instanceof ApiError) {
         setFieldErrors(cause.fieldErrors)
         setGeneralError(
-          cause.status === 409
-            ? 'Ya existe un paciente con ese email. Usa uno distinto.'
-            : cause.message,
+          cause.status === 409 ? 'Ya existe un paciente con ese email. Usa uno distinto.' : cause.message,
         )
       } else {
         setGeneralError(errorMessage(cause))
@@ -63,30 +65,29 @@ export function PatientNewPage() {
   return (
     <>
       <PageHeader
+        eyebrow="patient-service"
         title="Nuevo paciente"
-        description="Los datos se envían al patient-service (POST /patients)."
+        description="Los datos se envían al patient-service mediante POST /patients."
         actions={
-          <Link
-            to="/pacientes"
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-          >
-            ← Volver
+          <Link to="/pacientes" className={buttonClass('secondary')}>
+            <ArrowLeft className="h-4 w-4" />
+            Volver
           </Link>
         }
       />
 
       {generalError && (
         <div className="mb-4">
-          <Banner tone="error" title="No se pudo registrar el paciente" onClose={() => setGeneralError(null)}>
+          <InlineAlert tone="error" title="No se pudo registrar el paciente">
             {generalError}
-          </Banner>
+          </InlineAlert>
         </div>
       )}
 
-      <Card className="max-w-3xl">
+      <Card className="max-w-3xl" glow>
         <CardHeader title="Datos del paciente" description="Todos los campos son obligatorios." />
-        <form onSubmit={handleSubmit} className="space-y-4 px-5 py-5" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="space-y-5 px-5 py-6" noValidate>
+          <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Nombre" htmlFor="firstName" required error={fieldErrors.firstName}>
               <input {...inputProps('firstName')} type="text" placeholder="Ana" autoComplete="given-name" />
             </Field>
@@ -109,15 +110,12 @@ export function PatientNewPage() {
             <input {...inputProps('phone')} type="tel" placeholder="+54 11 5555 0101" autoComplete="tel" />
           </Field>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
+            <Button type="submit" disabled={saving}>
+              <Save className="h-4 w-4" />
               {saving ? 'Guardando…' : 'Registrar paciente'}
-            </button>
-            <Link to="/pacientes" className="text-sm font-medium text-slate-500 hover:text-slate-800">
+            </Button>
+            <Link to="/pacientes" className={buttonClass('ghost')}>
               Cancelar
             </Link>
           </div>

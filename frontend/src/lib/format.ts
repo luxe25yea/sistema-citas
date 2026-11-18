@@ -14,6 +14,12 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat('es-AR', {
   minute: '2-digit',
 })
 
+const LONG_DATE_FORMAT = new Intl.DateTimeFormat('es-AR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+
 function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
@@ -27,6 +33,18 @@ export function formatDateTime(value?: string | null): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return DATE_TIME_FORMAT.format(date)
+}
+
+export function formatLongDate(date: Date = new Date()): string {
+  const label = LONG_DATE_FORMAT.format(date)
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+export function greeting(date: Date = new Date()): string {
+  const hour = date.getHours()
+  if (hour < 12) return 'Buenos días'
+  if (hour < 19) return 'Buenas tardes'
+  return 'Buenas noches'
 }
 
 /** Valor para el atributo min de un <input type="datetime-local">: ahora mismo */

@@ -5,7 +5,23 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Sistema distribuido de reservas y notificación de citas médicas" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#070d18" />
     <title>Sistema de Citas</title>
+    <script>
+      // Aplica el tema antes del primer pintado para evitar el flash de tema claro/oscuro.
+      (function () {
+        try {
+          var stored = localStorage.getItem('sistema-citas:theme')
+          var theme = stored === 'light' || stored === 'dark' ? stored : 'dark'
+          document.documentElement.dataset.theme = theme
+          document.documentElement.style.colorScheme = theme
+          document.documentElement.style.backgroundColor = theme === 'light' ? '#f3f6fb' : '#070d18'
+        } catch (error) {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

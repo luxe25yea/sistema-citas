@@ -1,60 +1,66 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-export function Spinner({ label = 'Cargando…' }: { label?: string }) {
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <span className={`skeleton block rounded-lg ${className}`} />
+}
+
+export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
   return (
-    <div className="flex items-center gap-3 px-5 py-8 text-sm text-slate-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-teal-600" />
-      {label}
+    <div className="space-y-3 px-5 py-4">
+      {Array.from({ length: rows }).map((_, rowIndex) => (
+        <div key={rowIndex} className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          {Array.from({ length: cols }).map((__, colIndex) => (
+            <Skeleton key={colIndex} className={`h-4 ${colIndex === 0 ? 'w-3/4' : 'w-full'}`} />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }
 
 interface EmptyStateProps {
+  icon: LucideIcon
   title: string
   description?: string
   action?: ReactNode
 }
 
-export function EmptyState({ title, description, action }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
-      <p className="text-sm font-semibold text-slate-700">{title}</p>
-      {description && <p className="max-w-md text-sm text-slate-500">{description}</p>}
+    <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-elevated/50">
+        <span className="absolute inset-0 rounded-2xl bg-brand/5 blur-lg" />
+        <Icon className="relative h-6 w-6 text-muted" strokeWidth={1.6} />
+      </span>
+      <div>
+        <p className="font-display text-sm font-semibold text-ink">{title}</p>
+        {description && <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">{description}</p>}
+      </div>
       {action}
     </div>
   )
 }
 
-interface BannerProps {
-  tone: 'error' | 'success' | 'info'
+type AlertTone = 'error' | 'info' | 'success'
+
+const ALERT_TONES: Record<AlertTone, string> = {
+  error: 'border-rose-500/25 bg-rose-500/[0.07] text-rose-200',
+  info: 'border-sky-500/25 bg-sky-500/[0.07] text-sky-200',
+  success: 'border-emerald-500/25 bg-emerald-500/[0.07] text-emerald-200',
+}
+
+interface InlineAlertProps {
+  tone?: AlertTone
   title?: string
   children: ReactNode
-  onClose?: () => void
 }
 
-const BANNER_TONES = {
-  error: 'border-rose-200 bg-rose-50 text-rose-800',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  info: 'border-sky-200 bg-sky-50 text-sky-800',
-}
-
-export function Banner({ tone, title, children, onClose }: BannerProps) {
+export function InlineAlert({ tone = 'error', title, children }: InlineAlertProps) {
   return (
-    <div className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${BANNER_TONES[tone]}`}>
-      <div className="flex-1">
-        {title && <p className="font-semibold">{title}</p>}
-        <div>{children}</div>
-      </div>
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar"
-          className="rounded px-1 text-lg leading-none opacity-60 transition hover:opacity-100"
-        >
-          ×
-        </button>
-      )}
+    <div className={`rounded-xl border px-4 py-3 text-sm ${ALERT_TONES[tone]}`}>
+      {title && <p className="mb-0.5 font-semibold">{title}</p>}
+      <div className="text-[13px] leading-relaxed opacity-90">{children}</div>
     </div>
   )
 }

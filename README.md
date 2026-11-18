@@ -259,6 +259,25 @@ El puerto 3000 queda reservado para el contenedor de nginx, así que ambos puede
 | `/notificaciones` | Bandeja de notificaciones con filtros por paciente y cita           |
 | `/servicios`      | Estado de los microservicios y accesos a Eureka / consolas H2        |
 
+### Interfaz
+
+- **Tema oscuro por defecto** con conmutador a claro. La preferencia se guarda en
+  `localStorage` (`sistema-citas:theme`) y un script en `index.html` la aplica antes del
+  primer pintado para evitar el parpadeo.
+- **Sistema de diseño** con tokens CSS (`--canvas`, `--surface`, `--ink`, `--brand`, etc.)
+  expuestos a Tailwind mediante `@theme`, con tipografías Inter y Space Grotesk
+  (solo subset latino).
+- **Panel** con tarjetas de métricas y gráficos de `recharts`: torta de estado de las citas,
+  barras de citas por médico y línea de notificaciones de los últimos 7 días.
+- **Agenda** con vista de tabla o calendario semanal (7 columnas, chips por médico),
+  modal de detalle y cancelación con confirmación.
+- **Feedback**: toasts con `sonner`, skeletons de carga, estados vacíos ilustrados y
+  alertas en línea que muestran el `message` real del backend.
+- **Movimiento** con `motion`: transición entre páginas, entrada de filas y modales.
+- **Rendimiento**: rutas con `React.lazy` + `Suspense`. El arranque carga ~142 kB gzip de JS
+  (React, router, motion) y cada página añade entre 1,5 y 4,5 kB gzip; el panel suma
+  ~133 kB gzip por `recharts`.
+
 ### Manejo de errores del backend
 
 Los `@RestControllerAdvice` exponen el motivo real en el campo `message` del JSON
