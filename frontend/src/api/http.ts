@@ -24,17 +24,17 @@ export class ApiError extends Error {
 
 const STATUS_MESSAGES: Record<number, string> = {
   400: 'Los datos enviados no son válidos.',
-  404: 'No se encontró el recurso solicitado.',
-  409: 'Conflicto: ya existe un registro con esos datos.',
-  500: 'El servicio tuvo un error interno.',
-  503: 'Un servicio no está disponible en este momento.',
+  404: 'No se encontró la información solicitada.',
+  409: 'Ya existe un registro con esos datos.',
+  500: 'Ocurrió un problema interno. Intenta de nuevo más tarde.',
+  503: 'No es posible completar la solicitud en este momento. Intenta de nuevo.',
 }
 
 function resolveMessage(status: number, body: ApiErrorBody | null): string {
   const fromBody = body?.message?.trim()
   if (fromBody) return fromBody
-  if (status === 0) return 'No se pudo conectar con el servicio. Verifica que esté corriendo.'
-  return STATUS_MESSAGES[status] ?? `Error inesperado (HTTP ${status}).`
+  if (status === 0) return 'No pudimos conectar con el sistema. Verifica tu conexión e inténtalo de nuevo.'
+  return STATUS_MESSAGES[status] ?? 'No se pudo completar la solicitud. Intenta de nuevo.'
 }
 
 interface RequestOptions {

@@ -27,10 +27,14 @@ export interface Notification {
   id: number
   appointmentId: number
   patientId: number
-  recipientEmail: string
+  recipientEmail: string | null
+  recipientPhone: string
   message: string
   createdAt: string
-  status: string
+  status: 'SENT' | 'PENDING' | 'FAILED' | 'SKIPPED'
+  channel: 'WHATSAPP'
+  providerMessageId: string | null
+  deliveryError: string | null
 }
 
 export interface CreatePatientInput {
@@ -46,6 +50,7 @@ export interface CreateAppointmentInput {
   /** Se envía como 2026-11-28T10:00:00 (sin sufijo Z para no desfasar la hora) */
   dateTime: string
   reason: string
+  whatsappOptIn: boolean
 }
 
 /** Cuerpo de error que devuelven los @RestControllerAdvice y el handler por defecto de Spring */

@@ -2,8 +2,6 @@ package com.sistema.citas.notification;
 
 import java.net.URI;
 import java.util.List;
-
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import jakarta.validation.Valid;
@@ -25,10 +22,10 @@ import jakarta.validation.Valid;
 @RequestMapping("/notifications")
 public class NotificationController {
 
-    private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
 
-    public NotificationController(NotificationRepository notificationRepository) {
-        this.notificationRepository = notificationRepository;
+    public NotificationController(NotificationService notificationService) {
+        this.notificationService = notificationService;
     }
 
     /**
@@ -44,13 +41,7 @@ public class NotificationController {
     public List<Notification> findAll(
             @RequestParam(required = false) Long patientId,
             @RequestParam(required = false) Long appointmentId) {
-        if (patientId != null) {
-            return notificationRepository.findByPatientId(patientId);
-        }
-        if (appointmentId != null) {
-            return notificationRepository.findByAppointmentId(appointmentId);
-        }
-        return notificationRepository.findAll();
+        return notificationService.findAll(patientId, appointmentId);
     }
 
     /**
@@ -62,29 +53,19 @@ public class NotificationController {
      */
     @GetMapping("/{id}")
     public Notification findById(@PathVariable Long id) {
-        return notificationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "No existe una notificación con id " + id));
+        return notificationService.findById(id);
     }
 
     /**
      * Endpoint POST /notifications
-     * Registra y simula el envío de una nueva notificación.
+     * Registra una notificación e intenta enviarla por WhatsApp.
      *
      * @param request Datos de la notificación validados con @Valid
      * @return HTTP 201 Created con cabecera Location y el cuerpo con la notificación creada
      */
     @PostMapping
     public ResponseEntity<Notification> create(@Valid @RequestBody CreateNotificationRequest request) {
-        Notification notification = new Notification(
-                request.appointmentId(),
-                request.patientId(),
-                request.recipientEmail(),
-                request.message()
-        );
-
-        Notification saved = notificationRepository.save(notification);
+        Notification saved = notificationService.create(request);
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")

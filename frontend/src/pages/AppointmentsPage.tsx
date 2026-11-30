@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarX2, LayoutList, Plus, RefreshCw } from 'lucide-react'
+import { CalendarDays, CalendarX2, LayoutList, Plus, RefreshCw, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -60,7 +60,7 @@ export function AppointmentsPage() {
     try {
       await cancelAppointment(cancelTarget.id)
       toast.success('Cita cancelada', {
-        description: `La cita #${cancelTarget.id} quedó como CANCELLED y el turno fue liberado.`,
+        description: `La cita #${cancelTarget.id} se canceló y el horario quedó disponible.`,
       })
       setCancelTarget(null)
       setDetail(null)
@@ -77,9 +77,9 @@ export function AppointmentsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="appointment-service"
+        eyebrow="Agenda"
         title="Citas"
-        description="Agenda con validación de paciente vía OpenFeign y regla anti-solapamiento de médico y paciente."
+        description="Consulta, filtra y administra las citas reservadas."
         actions={
           <Link to="/citas/nueva" className={buttonClass('primary')}>
             <Plus className="h-4 w-4" strokeWidth={2.4} />
@@ -98,14 +98,20 @@ export function AppointmentsPage() {
 
       <Card>
         <CardHeader
-          title={`${list.length} cita(s)`}
-          description="Alterna entre tabla y calendario semanal"
+          title={`${list.length} ${list.length === 1 ? 'cita' : 'citas'}`}
+          description={
+            patientFilter === ''
+              ? 'Filtra por paciente o cambia entre tabla y semana.'
+              : `Filtrando por ${patientNames.get(patientFilter) ?? `paciente #${patientFilter}`}.`
+          }
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <select
+                aria-label="Filtrar por paciente"
                 value={patientFilter}
                 onChange={(event) => changePatient(event.target.value)}
-                className="rounded-xl border border-line bg-elevated/40 px-3 py-1.5 text-sm text-ink outline-none transition focus:border-brand/50 focus:ring-4 focus:ring-brand/10"
+                disabled={patients.loading}
+                className="rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
               >
                 <option value="">Todos los pacientes</option>
                 {(patients.data ?? []).map((patient) => (
@@ -115,13 +121,25 @@ export function AppointmentsPage() {
                 ))}
               </select>
 
-              <div className="flex rounded-xl border border-line bg-elevated/40 p-0.5">
+              {patientFilter !== '' && (
+                <button
+                  type="button"
+                  onClick={() => changePatient('')}
+                  className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-elevated hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Quitar filtro
+                </button>
+              )}
+
+              <div className="flex rounded-md border border-line bg-elevated p-0.5">
                 <button
                   type="button"
                   onClick={() => setView('table')}
                   title="Vista tabla"
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    view === 'table' ? 'bg-brand/15 text-brand' : 'text-muted hover:text-ink'
+                  aria-pressed={view === 'table'}
+                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                    view === 'table' ? 'bg-surface text-brand shadow-sm' : 'text-muted hover:text-ink'
                   }`}
                 >
                   <LayoutList className="h-3.5 w-3.5" />
@@ -131,8 +149,9 @@ export function AppointmentsPage() {
                   type="button"
                   onClick={() => setView('week')}
                   title="Vista semanal"
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    view === 'week' ? 'bg-brand/15 text-brand' : 'text-muted hover:text-ink'
+                  aria-pressed={view === 'week'}
+                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                    view === 'week' ? 'bg-surface text-brand shadow-sm' : 'text-muted hover:text-ink'
                   }`}
                 >
                   <CalendarDays className="h-3.5 w-3.5" />
@@ -145,9 +164,10 @@ export function AppointmentsPage() {
                 onClick={appointments.reload}
                 title="Recargar"
                 aria-label="Recargar"
-                className="rounded-xl border border-line bg-elevated/40 p-2 text-muted transition-colors hover:border-brand/30 hover:text-ink"
+                disabled={appointments.loading}
+                className="rounded-md border border-line bg-surface p-2 text-muted transition-colors hover:bg-elevated hover:text-ink disabled:cursor-wait disabled:opacity-50"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className={`h-3.5 w-3.5 ${appointments.loading ? 'animate-spin' : ''}`} />
               </button>
             </div>
           }
@@ -159,7 +179,11 @@ export function AppointmentsPage() {
           <EmptyState
             icon={CalendarX2}
             title={patientFilter === '' ? 'No hay citas agendadas' : 'Este paciente no tiene citas'}
-            description="Las citas viven en H2 en memoria: se reinician cuando el servicio arranca de nuevo."
+            description={
+              patientFilter === ''
+                ? 'Todavía no hay citas registradas.'
+                : 'No hay citas registradas para este paciente.'
+            }
             action={
               <Link to="/citas/nueva" className={buttonClass('primary', 'sm', 'mt-1')}>
                 Reservar cita
@@ -177,66 +201,109 @@ export function AppointmentsPage() {
             onSelect={setDetail}
           />
         ) : (
-          <Table>
-            <THead>
-              <Tr>
-                <Th className="w-16">ID</Th>
-                <Th>Paciente</Th>
-                <Th>Médico</Th>
-                <Th>Fecha y hora</Th>
-                <Th>Motivo</Th>
-                <Th>Estado</Th>
-                <Th className="text-right">Acción</Th>
-              </Tr>
-            </THead>
-            <TBody>
+          <>
+            <ul className="divide-y divide-[var(--line)] sm:hidden">
               {list.map((appointment) => {
                 const name = patientNames.get(appointment.patientId) ?? `Paciente #${appointment.patientId}`
+                const confirmed = appointment.status === 'CONFIRMED'
                 return (
-                  <Tr key={appointment.id}>
-                    <Td>
-                      <span className="rounded-md border border-line bg-elevated/50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted">
-                        #{appointment.id}
-                      </span>
-                    </Td>
-                    <Td>
-                      <span className="flex items-center gap-2.5">
-                        <Avatar name={name} size="sm" />
-                        <span className="truncate font-medium text-ink">{name}</span>
-                      </span>
-                    </Td>
-                    <Td className="text-muted">{appointment.doctorName}</Td>
-                    <Td className="whitespace-nowrap font-mono text-xs tabular-nums text-muted">
-                      {formatDateTime(appointment.dateTime)}
-                    </Td>
-                    <Td className="max-w-48">
-                      <span className="block truncate text-muted" title={appointment.reason}>
-                        {appointment.reason}
-                      </span>
-                    </Td>
-                    <Td>
-                      <Badge tone={appointment.status === 'CONFIRMED' ? 'success' : 'neutral'}>
-                        {appointment.status === 'CONFIRMED' ? 'Confirmada' : 'Cancelada'}
+                  <li key={appointment.id} className="space-y-2.5 px-4 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs font-semibold tabular-nums text-brand">
+                          {formatDateTime(appointment.dateTime)}
+                        </p>
+                        <p className="mt-1 truncate text-sm font-semibold text-ink">{name}</p>
+                        <p className="truncate text-xs text-muted">{appointment.doctorName}</p>
+                      </div>
+                      <Badge tone={confirmed ? 'success' : 'neutral'}>
+                        {confirmed ? 'Confirmada' : 'Cancelada'}
                       </Badge>
-                    </Td>
-                    <Td className="text-right">
-                      {appointment.status === 'CONFIRMED' ? (
+                    </div>
+                    <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
+                      <p className="min-w-0 truncate text-xs text-muted" title={appointment.reason}>
+                        {appointment.reason}
+                      </p>
+                      {confirmed && (
                         <button
                           type="button"
                           onClick={() => setCancelTarget(appointment)}
-                          className="rounded-lg border border-rose-500/25 px-2.5 py-1 text-[11px] font-semibold text-rose-300 transition-colors hover:border-rose-500/50 hover:bg-rose-500/10"
+                          aria-label={`Cancelar cita #${appointment.id}`}
+                          className="shrink-0 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 [data-theme=dark]:border-rose-500/30 [data-theme=dark]:bg-rose-500/10 [data-theme=dark]:text-rose-300 [data-theme=dark]:hover:bg-rose-500/20"
                         >
                           Cancelar
                         </button>
-                      ) : (
-                        <span className="text-xs text-muted/40">—</span>
                       )}
-                    </Td>
-                  </Tr>
+                    </div>
+                  </li>
                 )
               })}
-            </TBody>
-          </Table>
+            </ul>
+
+            <div className="hidden sm:block">
+              <Table>
+                <THead>
+                  <Tr>
+                    <Th className="w-16">ID</Th>
+                    <Th>Paciente</Th>
+                    <Th>Médico</Th>
+                    <Th>Fecha y hora</Th>
+                    <Th>Motivo</Th>
+                    <Th>Estado</Th>
+                    <Th className="text-right">Acción</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {list.map((appointment) => {
+                    const name = patientNames.get(appointment.patientId) ?? `Paciente #${appointment.patientId}`
+                    return (
+                      <Tr key={appointment.id}>
+                        <Td>
+                          <span className="rounded-md border border-line bg-elevated/50 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted">
+                            #{appointment.id}
+                          </span>
+                        </Td>
+                        <Td>
+                          <span className="flex items-center gap-2.5">
+                            <Avatar name={name} size="sm" />
+                            <span className="truncate font-medium text-ink">{name}</span>
+                          </span>
+                        </Td>
+                        <Td className="text-muted">{appointment.doctorName}</Td>
+                        <Td className="whitespace-nowrap font-mono text-xs tabular-nums text-muted">
+                          {formatDateTime(appointment.dateTime)}
+                        </Td>
+                        <Td className="max-w-48">
+                          <span className="block truncate text-muted" title={appointment.reason}>
+                            {appointment.reason}
+                          </span>
+                        </Td>
+                        <Td>
+                          <Badge tone={appointment.status === 'CONFIRMED' ? 'success' : 'neutral'}>
+                            {appointment.status === 'CONFIRMED' ? 'Confirmada' : 'Cancelada'}
+                          </Badge>
+                        </Td>
+                        <Td className="text-right">
+                          {appointment.status === 'CONFIRMED' ? (
+                            <button
+                              type="button"
+                              onClick={() => setCancelTarget(appointment)}
+                              aria-label={`Cancelar cita #${appointment.id}`}
+                              className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 [data-theme=dark]:border-rose-500/30 [data-theme=dark]:bg-rose-500/10 [data-theme=dark]:text-rose-300 [data-theme=dark]:hover:bg-rose-500/20"
+                            >
+                              Cancelar
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted/40">—</span>
+                          )}
+                        </Td>
+                      </Tr>
+                    )
+                  })}
+                </TBody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
 
@@ -253,7 +320,14 @@ export function AppointmentsPage() {
                 Cerrar
               </Button>
               {detail.status === 'CONFIRMED' && (
-                <Button variant="danger" size="sm" onClick={() => setCancelTarget(detail)}>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => {
+                    setCancelTarget(detail)
+                    setDetail(null)
+                  }}
+                >
                   Cancelar cita
                 </Button>
               )}
@@ -294,7 +368,7 @@ export function AppointmentsPage() {
         title="Cancelar cita"
         description={
           cancelTarget
-            ? `La cita #${cancelTarget.id} con ${cancelTarget.doctorName} pasará a estado CANCELLED y el horario quedará libre para volver a reservarse.`
+            ? `Se cancelará la cita #${cancelTarget.id} con ${cancelTarget.doctorName}. El horario quedará disponible para otra reserva.`
             : ''
         }
         confirmLabel="Sí, cancelar"

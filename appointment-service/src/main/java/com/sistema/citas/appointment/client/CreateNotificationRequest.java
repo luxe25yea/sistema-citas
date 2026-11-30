@@ -7,6 +7,9 @@ public record CreateNotificationRequest(
         Long appointmentId,
         Long patientId,
         String recipientEmail,
-        String message
+        String recipientPhone,
+        String doctorName,
+        java.time.LocalDateTime appointmentDateTime,
+        Boolean whatsappOptIn
 ) {
 }

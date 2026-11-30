@@ -45,7 +45,7 @@ export function WeekCalendar({
             type="button"
             onClick={onPrevWeek}
             aria-label="Semana anterior"
-            className="rounded-lg border border-line p-1.5 text-muted transition-colors hover:border-brand/30 hover:text-ink"
+            className="rounded-md border border-line bg-surface p-1.5 text-muted transition-colors hover:border-brand/30 hover:text-brand"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -64,21 +64,26 @@ export function WeekCalendar({
         <button
           type="button"
           onClick={onToday}
-          className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-brand/30 hover:text-brand"
+          className="rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-brand/30 hover:text-brand"
         >
           Hoy
         </button>
       </div>
 
-      <div className="overflow-x-auto px-4 py-4">
+      <div
+        role="region"
+        aria-label="Agenda semanal; desplaza horizontalmente para ver los siete días"
+        tabIndex={0}
+        className="overflow-x-auto px-4 py-4 focus-visible:outline-offset-[-2px]"
+      >
         <div className="grid min-w-[820px] grid-cols-7 gap-2">
           {days.map((day) => {
             const items = byDay.get(day.key) ?? []
             return (
-              <div key={day.key} className="flex flex-col rounded-xl border border-line bg-elevated/20">
+              <div key={day.key} className="flex flex-col rounded-md border border-line bg-surface">
                 <div
-                  className={`rounded-t-xl border-b border-line px-2 py-2 text-center ${
-                    day.isToday ? 'bg-brand/10' : ''
+                  className={`rounded-t-md border-b border-line px-2 py-2 text-center ${
+                    day.isToday ? 'bg-brand/10' : 'bg-elevated/50'
                   }`}
                 >
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
@@ -105,7 +110,7 @@ export function WeekCalendar({
                           key={appointment.id}
                           type="button"
                           onClick={() => onSelect(appointment)}
-                          className={`w-full rounded-lg border border-l-2 px-2 py-1.5 text-left text-[11px] leading-snug transition hover:brightness-125 ${
+                          className={`w-full rounded-md border border-l-2 px-2 py-1.5 text-left text-[11px] leading-snug transition-opacity hover:opacity-80 ${
                             cancelled
                               ? 'border-line bg-elevated/40 text-muted line-through opacity-60'
                               : doctorTone(appointment.doctorName)

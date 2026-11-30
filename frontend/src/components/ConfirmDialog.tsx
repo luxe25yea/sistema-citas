@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useId, useRef } from 'react'
 import { Button } from './Button'
+import { useDialogA11y } from '../hooks/useDialogA11y'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -21,40 +22,38 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
+  const titleId = useId()
+  const descriptionId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogA11y(open, onClose, dialogRef)
+
   return (
-    <AnimatePresence>
+    <>
       {open && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <button
             type="button"
             aria-label="Cerrar"
             onClick={onClose}
-            className="absolute inset-0 cursor-default bg-black/65 backdrop-blur-sm"
+            className="absolute inset-0 cursor-default bg-slate-950/45"
           />
 
-          <motion.div
+          <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={title}
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="relative w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]"
+            aria-labelledby={titleId}
+            aria-describedby={descriptionId}
+            tabIndex={-1}
+            className="relative w-full max-w-md rounded-lg border border-line bg-surface p-6 shadow-xl"
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-400 ring-1 ring-inset ring-rose-500/25">
-                <AlertTriangle className="h-5 w-5" strokeWidth={1.8} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200 [data-theme=dark]:bg-rose-500/10 [data-theme=dark]:text-rose-300 [data-theme=dark]:ring-rose-500/25">
+                <AlertTriangle aria-hidden="true" className="h-5 w-5" strokeWidth={1.8} />
               </span>
               <div>
-                <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p>
+                <h3 id={titleId} className="text-base font-semibold text-ink">{title}</h3>
+                <p id={descriptionId} className="mt-1 text-sm leading-relaxed text-muted">{description}</p>
               </div>
             </div>
 
@@ -66,9 +65,9 @@ export function ConfirmDialog({
                 {loading ? 'Procesando…' : confirmLabel}
               </Button>
             </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   )
 }

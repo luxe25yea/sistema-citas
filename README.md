@@ -29,7 +29,7 @@ eureka-server :8761
 | `eureka-server`     | 8761   | Registro y descubrimiento de servicios |
 | `patient-service`   | 8081   | Registro y consulta de pacientes       |
 | `appointment-service` | 8082 | Reserva de citas y agenda              |
-| `notification-service` | 8083 | Registro de notificaciones             |
+| `notification-service` | 8083 | Envío de confirmaciones por WhatsApp   |
 
 ## Stack
 
@@ -46,9 +46,28 @@ eureka-server :8761
 
 ### Con Docker (recomendado)
 
+Para enviar mensajes reales, crea en Meta una plantilla aprobada en español mexicano
+con el texto `Su cita con {{1}} está confirmada para el {{2}}.` y configura sus datos
+de acceso antes de levantar el sistema. Las credenciales se leen del entorno y no deben
+guardarse en el repositorio. Registra el consentimiento del paciente al reservar la cita;
+si no autorizó recibir mensajes, el sistema omite el envío. En PowerShell:
+
 ```powershell
+$env:WHATSAPP_META_ACCESS_TOKEN = "<token de acceso>"
+$env:WHATSAPP_META_PHONE_NUMBER_ID = "<ID del número de WhatsApp Business>"
+$env:WHATSAPP_META_GRAPH_API_VERSION = "<versión vigente de Graph API>"
+$env:WHATSAPP_META_TEMPLATE_NAME = "<nombre exacto de la plantilla aprobada>"
+$env:WHATSAPP_META_LANGUAGE_CODE = "es_MX"
 docker compose up --build
 ```
+
+También puedes copiar `.env.example` como `.env` en la raíz y completar los valores
+localmente (`.env` está ignorado por Git).
+Sin estos valores el sistema inicia normalmente y conserva las citas, pero los intentos
+autorizados se guardan con estado `FAILED`. Si no hay consentimiento, se registra como
+`SKIPPED` y no se contacta a Meta. El estado `SENT` significa que Meta aceptó
+el mensaje; no confirma que haya sido entregado o leído. Para reflejar acuses de entrega
+se requeriría configurar además un webhook público de Meta.
 
 Levanta `patient-service` en `http://localhost:8081`. El healthcheck del contenedor
 espera a que `GET /patients` responda antes de marcarlo como `healthy`.
@@ -79,7 +98,7 @@ Invoke-RestMethod -Uri "http://localhost:8081/patients" -Method Get
 
 **Agregar un nuevo paciente**:
 ```powershell
-Invoke-RestMethod -Uri "http://localhost:8081/patients" -Method Post -ContentType "application/json" -Body '{"firstName":"Mariana","lastName":"Suarez","email":"mariana.suarez@ejemplo.com","phone":"+54 11 9999 8888"}'
+Invoke-RestMethod -Uri "http://localhost:8081/patients" -Method Post -ContentType "application/json" -Body '{"firstName":"Mariana","lastName":"Suarez","email":"mariana.suarez@ejemplo.com","phone":"+52 55 9999 8888"}'
 ```
 
 **Consultar el paciente por su ID**:
@@ -97,9 +116,10 @@ Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Post -Conten
 ```
 
 **Reservar una cita médica exitosa (con paciente válido `patientId: 1`)**:
-> Esta llamada valida al paciente vía OpenFeign, guarda la cita y despacha automáticamente la notificación.
+> Esta llamada valida al paciente vía OpenFeign y guarda la cita. Agrega `whatsappOptIn:true`
+> solo si el paciente autorizó la confirmación por WhatsApp.
 ```powershell
-Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Post -ContentType "application/json" -Body '{"patientId":1,"doctorName":"Dr. Roberto Gomez","dateTime":"2026-11-28T10:00:00","reason":"Chequeo general"}'
+Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Post -ContentType "application/json" -Body '{"patientId":1,"doctorName":"Dr. Roberto Gomez","dateTime":"2026-11-28T10:00:00","reason":"Chequeo general","whatsappOptIn":true}'
 ```
 
 **Prueba de conflicto de agenda: Intentar solapar cita con el mismo médico (Retorna `409 Conflict`)**:
@@ -116,7 +136,7 @@ Invoke-RestMethod -Uri "http://localhost:8082/appointments" -Method Get
 
 ### 3. Notificaciones (`notification-service` :8083)
 
-**Ver todas las notificaciones generadas en el sistema**:
+**Ver todas las confirmaciones de WhatsApp generadas en el sistema**:
 ```powershell
 Invoke-RestMethod -Uri "http://localhost:8083/notifications" -Method Get
 ```
@@ -180,7 +200,7 @@ cd notification-service
     "firstName": "Carlos",
     "lastName": "Mendoza",
     "email": "carlos.mendoza@ejemplo.com",
-    "phone": "+54 11 5555 0404"
+    "phone": "+52 55 5555 0404"
   }
   ```
 - Consola H2: `http://localhost:8081/h2-console` (JDBC URL `jdbc:h2:mem:patients`, user `sa`, sin password)
@@ -211,15 +231,20 @@ cd notification-service
 - `GET http://localhost:8083/notifications?patientId=1` (Filtra notificaciones de un paciente)
 - `GET http://localhost:8083/notifications?appointmentId=1` (Filtra notificaciones de una cita)
 - `GET http://localhost:8083/notifications/{id}` (Consulta notificación por ID)
-- `POST http://localhost:8083/notifications` (Crea / registra una notificación)
+- `POST http://localhost:8083/notifications` (Registra e intenta enviar una confirmación por WhatsApp)
   ```json
   {
     "appointmentId": 1,
     "patientId": 1,
     "recipientEmail": "carlos.mendoza@ejemplo.com",
-    "message": "Su cita médica con Dra. Maria Lopez ha sido confirmada para 2026-11-20T10:00:00"
+    "recipientPhone": "+52 55 5555 0404",
+    "doctorName": "Dra. Maria Lopez",
+    "appointmentDateTime": "2026-11-20T10:00:00",
+    "whatsappOptIn": true
   }
   ```
+  El mensaje usa la plantilla Meta configurada. La respuesta incluye canal, teléfono,
+  estado del envío y, si falla, un motivo seguro para mostrar en el historial.
 - Consola H2: `http://localhost:8083/h2-console` (JDBC URL `jdbc:h2:mem:notifications`, user `sa`, sin password)
 
 ## Frontend
@@ -256,7 +281,7 @@ El puerto 3000 queda reservado para el contenedor de nginx, así que ambos puede
 | `/pacientes/nuevo`| Alta de paciente (valida email duplicado → `409`)                   |
 | `/citas`          | Agenda con filtro por paciente y acción de cancelar                 |
 | `/citas/nueva`    | Reserva de cita (valida paciente vía Feign y conflictos → `409`)     |
-| `/notificaciones` | Bandeja de notificaciones con filtros por paciente y cita           |
+| `/notificaciones` | Historial de confirmaciones de WhatsApp con estado y teléfono         |
 | `/servicios`      | Estado de los microservicios y accesos a Eureka / consolas H2        |
 
 ### Interfaz

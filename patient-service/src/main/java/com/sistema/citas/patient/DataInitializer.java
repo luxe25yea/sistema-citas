@@ -25,8 +25,8 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // Carga de pacientes iniciales
-        patientRepository.save(new Patient("Ana", "Gomez", "ana.gomez@ejemplo.com", "+54 11 5555 0101"));
-        patientRepository.save(new Patient("Luis", "Fernandez", "luis.fernandez@ejemplo.com", "+54 11 5555 0202"));
-        patientRepository.save(new Patient("Sofia", "Rios", "sofia.rios@ejemplo.com", "+54 11 5555 0303"));
+        patientRepository.save(new Patient("Ana", "Gomez", "ana.gomez@ejemplo.com", "+52 55 5555 0101"));
+        patientRepository.save(new Patient("Luis", "Fernandez", "luis.fernandez@ejemplo.com", "+52 55 5555 0202"));
+        patientRepository.save(new Patient("Sofia", "Rios", "sofia.rios@ejemplo.com", "+52 55 5555 0303"));
     }
 }

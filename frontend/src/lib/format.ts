@@ -14,7 +14,7 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat('es-AR', {
   minute: '2-digit',
 })
 
-const LONG_DATE_FORMAT = new Intl.DateTimeFormat('es-AR', {
+const LONG_DATE_FORMAT = new Intl.DateTimeFormat('es-MX', {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
@@ -36,8 +36,11 @@ export function formatDateTime(value?: string | null): string {
 }
 
 export function formatLongDate(date: Date = new Date()): string {
-  const label = LONG_DATE_FORMAT.format(date)
-  return label.charAt(0).toUpperCase() + label.slice(1)
+  const parts = LONG_DATE_FORMAT.formatToParts(date)
+  const weekday = parts.find((part) => part.type === 'weekday')?.value ?? ''
+  const day = parts.find((part) => part.type === 'day')?.value ?? ''
+  const month = parts.find((part) => part.type === 'month')?.value ?? ''
+  return `${weekday} ${day} de ${month}`.toLocaleLowerCase('es-MX')
 }
 
 export function greeting(date: Date = new Date()): string {

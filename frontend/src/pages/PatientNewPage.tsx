@@ -60,14 +60,21 @@ export function PatientNewPage() {
     value: form[key],
     onChange: (event: ChangeEvent<HTMLInputElement>) => update(key, event.target.value),
     className: `${inputClass} ${fieldErrors[key] ? inputErrorClass : ''}`,
+    required: true,
+    'aria-invalid': Boolean(fieldErrors[key]),
+    'aria-describedby': fieldErrors[key]
+      ? `${key}-error`
+      : key === 'email' || key === 'phone'
+        ? `${key}-hint`
+        : undefined,
   })
 
   return (
     <>
       <PageHeader
-        eyebrow="patient-service"
+        eyebrow="Directorio"
         title="Nuevo paciente"
-        description="Los datos se envían al patient-service mediante POST /patients."
+        description="Completa los datos de contacto para registrar a un paciente."
         actions={
           <Link to="/pacientes" className={buttonClass('secondary')}>
             <ArrowLeft className="h-4 w-4" />
@@ -84,9 +91,9 @@ export function PatientNewPage() {
         </div>
       )}
 
-      <Card className="max-w-3xl" glow>
+      <Card className="max-w-3xl">
         <CardHeader title="Datos del paciente" description="Todos los campos son obligatorios." />
-        <form onSubmit={handleSubmit} className="space-y-5 px-5 py-6" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-5 bg-surface px-5 py-6" noValidate>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Nombre" htmlFor="firstName" required error={fieldErrors.firstName}>
               <input {...inputProps('firstName')} type="text" placeholder="Ana" autoComplete="given-name" />
@@ -97,17 +104,17 @@ export function PatientNewPage() {
           </div>
 
           <Field
-            label="Email"
+            label="Correo electrónico"
             htmlFor="email"
             required
             error={fieldErrors.email}
-            hint="Debe ser único: el backend rechaza emails duplicados con HTTP 409."
+            hint="Usaremos este correo para las notificaciones de citas."
           >
             <input {...inputProps('email')} type="email" placeholder="ana.gomez@ejemplo.com" autoComplete="email" />
           </Field>
 
-          <Field label="Teléfono" htmlFor="phone" required error={fieldErrors.phone} hint="Ejemplo: +54 11 5555 0101">
-            <input {...inputProps('phone')} type="tel" placeholder="+54 11 5555 0101" autoComplete="tel" />
+          <Field label="Teléfono" htmlFor="phone" required error={fieldErrors.phone} hint="Ejemplo: +52 55 5555 0101">
+            <input {...inputProps('phone')} type="tel" placeholder="+52 55 5555 0101" autoComplete="tel" />
           </Field>
 
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">

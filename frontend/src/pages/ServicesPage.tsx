@@ -6,7 +6,7 @@ import { Button } from '../components/Button'
 import { Card, CardHeader } from '../components/Card'
 import { PageHeader } from '../components/PageHeader'
 
-type Health = 'checking' | 'up' | 'down'
+type Health = 'checking' | 'up' | 'down' | 'manual'
 
 interface ServiceCheck {
   name: string
@@ -70,18 +70,17 @@ const CONSOLES = [
 
 async function checkService(service: ServiceCheck): Promise<HealthResult> {
   if (!service.probe) {
-    return { state: 'up', latencyMs: null, detail: 'dashboard' }
+    return { state: 'manual', latencyMs: null, detail: 'consola local' }
   }
 
   const startedAt = performance.now()
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 5000)
   try {
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
     const response = await fetch(service.probe, {
       headers: { Accept: 'application/json' },
       signal: controller.signal,
     })
-    window.clearTimeout(timeout)
     return {
       state: response.ok ? 'up' : 'down',
       latencyMs: Math.round(performance.now() - startedAt),
@@ -93,6 +92,8 @@ async function checkService(service: ServiceCheck): Promise<HealthResult> {
       latencyMs: Math.round(performance.now() - startedAt),
       detail: 'sin respuesta',
     }
+  } finally {
+    window.clearTimeout(timeout)
   }
 }
 
@@ -100,6 +101,7 @@ const STATUS_BADGE = {
   checking: { tone: 'warning', label: 'Verificando' },
   up: { tone: 'success', label: 'En línea' },
   down: { tone: 'danger', label: 'Caído' },
+  manual: { tone: 'neutral', label: 'Revisión manual' },
 } as const
 
 export function ServicesPage() {
@@ -119,22 +121,34 @@ export function ServicesPage() {
   }, [runChecks])
 
   const online = SERVICES.filter((service) => results[service.name]?.state === 'up').length
+  const monitoredServices = SERVICES.filter((service) => service.probe !== '')
+  const isChecking = Object.keys(results).length === 0 || Object.values(results).some((result) => result.state === 'checking')
 
   return (
     <>
       <PageHeader
         eyebrow="infraestructura"
         title="Servicios"
-        description="Estado de los microservicios Spring Boot, consolas de infraestructura y flujo de una reserva."
+        description="Estado de los servicios, herramientas de administración y recorrido de una reserva."
         actions={
-          <Button variant="secondary" onClick={() => void runChecks()}>
-            <RefreshCw className="h-4 w-4" />
+          <Button variant="secondary" onClick={() => void runChecks()} disabled={isChecking}>
+            <RefreshCw className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} />
             Volver a verificar
           </Button>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        role="status"
+        aria-live="polite"
+        className="mb-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm font-medium text-ink"
+      >
+        {isChecking
+          ? 'Comprobando los servicios…'
+          : `${online} de ${monitoredServices.length} APIs responden. Eureka se verifica desde su consola.`}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy={isChecking}>
         {SERVICES.map((service) => {
           const result = results[service.name]
           const state = result?.state ?? 'checking'
@@ -144,11 +158,11 @@ export function ServicesPage() {
           return (
             <div
               key={service.name}
-              className="group relative overflow-hidden rounded-2xl border border-line bg-surface/80 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/25"
+              className="rounded-lg border border-line bg-surface p-4 shadow-sm shadow-slate-900/[0.025] transition-colors hover:border-brand/50 [data-theme=dark]:shadow-black/10"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-elevated/60 text-brand ring-1 ring-inset ring-brand/15">
-                  <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand/10 text-brand">
+                  <Icon className="h-[17px] w-[17px]" strokeWidth={1.8} />
                 </span>
                 <Badge tone={badge.tone}>{badge.label}</Badge>
               </div>
@@ -156,20 +170,17 @@ export function ServicesPage() {
               <p className="mt-3 font-mono text-[13px] font-semibold text-ink">{service.name}</p>
               <p className="mt-0.5 text-xs text-muted">{service.role}</p>
 
-              <div className="mt-3 flex items-center justify-between text-[11px] text-muted">
-                <span className="font-mono tabular-nums">:{service.port}</span>
-                <span className="tabular-nums">
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-3 text-[11px]">
+                <span className="text-muted">Puerto</span>
+                <span className="text-right font-mono tabular-nums text-ink">:{service.port}</span>
+                <span className="text-muted">Respuesta</span>
+                <span className="text-right text-ink">
+                  {result?.detail === 'dashboard' ? 'Consola local' : result?.detail || 'En espera'}
+                </span>
+                <span className="text-muted">Latencia</span>
+                <span className="text-right tabular-nums text-ink">
                   {result?.latencyMs != null ? `${result.latencyMs} ms` : '—'}
                 </span>
-              </div>
-
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-elevated">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    state === 'down' ? 'bg-rose-500/70' : 'bg-brand/70'
-                  }`}
-                  style={{ width: `${Math.min(100, Math.max(6, (result?.latencyMs ?? 0) / 5))}%` }}
-                />
               </div>
             </div>
           )
@@ -180,7 +191,7 @@ export function ServicesPage() {
         <Card>
           <CardHeader
             title="Consolas de infraestructura"
-            description={`${online} de ${SERVICES.length} servicios respondiendo`}
+            description="Accesos a los paneles de diagnóstico y bases locales."
           />
           <ul className="divide-y divide-[var(--line)]">
             {CONSOLES.map((console) => (
@@ -235,7 +246,7 @@ export function ServicesPage() {
               ))}
             </ol>
 
-            <p className="rounded-xl border border-line bg-elevated/30 p-3 text-[11px] leading-relaxed">
+            <p className="rounded-md border border-line bg-elevated p-3 text-[11px] leading-relaxed">
               <Activity className="mr-1 inline h-3 w-3 text-brand" />
               Los datos viven en H2 en memoria con <code className="font-mono">create-drop</code>: se reinician en
               cada arranque del contenedor.

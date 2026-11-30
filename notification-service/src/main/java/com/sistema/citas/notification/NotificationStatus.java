@@ -6,5 +6,6 @@ package com.sistema.citas.notification;
 public enum NotificationStatus {
     SENT,
     PENDING,
-    FAILED
+    FAILED,
+    SKIPPED
 }

@@ -9,14 +9,14 @@ interface ThemeContextValue {
   setTheme: (theme: Theme) => void
 }
 
-const STORAGE_KEY = 'sistema-citas:theme'
+const STORAGE_KEY = 'sistema-citas:theme:v2'
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function readInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark'
+  if (typeof window === 'undefined') return 'light'
   const stored = window.localStorage.getItem(STORAGE_KEY)
-  return stored === 'light' || stored === 'dark' ? stored : 'dark'
+  return stored === 'light' || stored === 'dark' ? stored : 'light'
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

@@ -27,3 +27,11 @@ eureka:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
+
+whatsapp:
+  meta:
+    access-token: ${WHATSAPP_META_ACCESS_TOKEN:}
+    phone-number-id: ${WHATSAPP_META_PHONE_NUMBER_ID:}
+    graph-api-version: ${WHATSAPP_META_GRAPH_API_VERSION:}
+    template-name: ${WHATSAPP_META_TEMPLATE_NAME:}
+    language-code: ${WHATSAPP_META_LANGUAGE_CODE:es_MX}

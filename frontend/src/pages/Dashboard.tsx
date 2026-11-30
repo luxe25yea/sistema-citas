@@ -1,16 +1,10 @@
-import { ArrowUpRight, BellRing, CalendarCheck, CalendarDays, TriangleAlert, Users } from 'lucide-react'
-import { motion } from 'motion/react'
+import { ArrowUpRight, CalendarDays, MessageSquareText, Plus, UserPlus } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,23 +13,37 @@ import {
 import { listAppointments } from '../api/appointments'
 import { listNotifications } from '../api/notifications'
 import { listPatients } from '../api/patients'
-import { Avatar } from '../components/Avatar'
-import { Badge } from '../components/Badge'
-import { buttonClass } from '../components/Button'
 import { Card, CardHeader } from '../components/Card'
-import { EmptyState, InlineAlert, Skeleton } from '../components/Feedback'
-import { PageHeader } from '../components/PageHeader'
-import { StatCard } from '../components/StatCard'
+import { InlineAlert, Skeleton } from '../components/Feedback'
 import { Table, TBody, Td, Th, THead, Tr } from '../components/Table'
 import { useAsync } from '../hooks/useAsync'
-import { addDays, dayKey, startOfDay } from '../lib/calendar'
-import { chartPalette } from '../lib/chartTheme'
-import { formatDateTime, fullName, greeting } from '../lib/format'
+import { addDays, dayKey, parseLocalDateTime, startOfDay } from '../lib/calendar'
+import { formatDateTime, formatLongDate, fullName } from '../lib/format'
 import { useTheme } from '../lib/theme'
+
+const DAY_FORMAT = new Intl.DateTimeFormat('es-MX', {
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+})
 
 export function Dashboard() {
   const { theme } = useTheme()
-  const palette = chartPalette(theme)
+  const palette = theme === 'dark'
+    ? {
+        brand: '#6dc4b4',
+        grid: 'rgba(237, 240, 231, 0.12)',
+        text: '#a9b5aa',
+        tooltipBg: '#202f29',
+        tooltipBorder: '#3b4a42',
+      }
+    : {
+        brand: '#205e56',
+        grid: 'rgba(38, 59, 55, 0.1)',
+        text: '#687872',
+        tooltipBg: '#fffdf8',
+        tooltipBorder: '#ded8ca',
+      }
 
   const patients = useAsync(() => listPatients(), [])
   const appointments = useAsync(() => listAppointments(), [])
@@ -53,28 +61,38 @@ export function Dashboard() {
     return {
       total: list.length,
       confirmed,
-      cancelled: list.length - confirmed,
     }
   }, [appointments.data])
 
-  const statusData = useMemo(
-    () => [
-      { name: 'Confirmadas', value: stats.confirmed },
-      { name: 'Canceladas', value: stats.cancelled },
-    ],
-    [stats],
-  )
+  const appointmentSchedule = useMemo(() => {
+    const today = startOfDay(new Date())
+    const todayKey = dayKey(today)
+    const days = Array.from({ length: 7 }, (_, index) => addDays(today, index))
+    const counts = new Map(days.map((date) => [dayKey(date), 0]))
+    const upcoming: NonNullable<typeof appointments.data> = []
 
-  const doctorData = useMemo(() => {
-    const counts = new Map<string, number>()
     for (const appointment of appointments.data ?? []) {
       if (appointment.status !== 'CONFIRMED') continue
-      counts.set(appointment.doctorName, (counts.get(appointment.doctorName) ?? 0) + 1)
+
+      const date = parseLocalDateTime(appointment.dateTime)
+      if (Number.isNaN(date.getTime())) continue
+
+      const key = dayKey(date)
+      if (key >= todayKey) upcoming.push(appointment)
+      if (counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1)
     }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([name, citas]) => ({ name, citas }))
+
+    upcoming.sort((a, b) => a.dateTime.localeCompare(b.dateTime))
+
+    return {
+      upcoming: upcoming.slice(0, 5),
+      dailyCounts: days.map((date) => ({
+        key: dayKey(date),
+        label: DAY_FORMAT.format(date),
+        isToday: dayKey(date) === todayKey,
+        count: counts.get(dayKey(date)) ?? 0,
+      })),
+    }
   }, [appointments.data])
 
   const notificationData = useMemo(() => {
@@ -95,29 +113,60 @@ export function Dashboard() {
     })
   }, [notifications.data])
 
-  const latest = useMemo(
-    () => [...(appointments.data ?? [])].sort((a, b) => b.dateTime.localeCompare(a.dateTime)).slice(0, 5),
-    [appointments.data],
-  )
-
   const errors = [patients.error, appointments.error, notifications.error].filter(Boolean) as string[]
+  const appointmentsToday = appointmentSchedule.dailyCounts.find((day) => day.isToday)?.count ?? 0
 
   const tooltipStyle = {
     background: palette.tooltipBg,
     border: `1px solid ${palette.tooltipBorder}`,
-    borderRadius: 12,
+    borderRadius: 6,
     fontSize: 12,
     color: palette.text,
-    boxShadow: '0 20px 60px -30px rgba(0,0,0,0.6)',
+    boxShadow: '0 8px 24px rgba(15,23,42,0.12)',
   }
 
   return (
-    <>
-      <PageHeader
-        eyebrow="Panel"
-        title="Panel de control"
-        description="Estado general del sistema distribuido de reservas y notificación de citas."
-      />
+    <div className="dashboard min-h-[calc(100vh-10rem)] space-y-5 rounded-2xl bg-canvas p-4 sm:p-6">
+      <section className="dashboard-hero grid gap-6 rounded-2xl px-5 py-6 sm:px-7 sm:py-7 lg:grid-cols-[minmax(0,1fr)_13rem] lg:items-end">
+        <div>
+          <p className="text-sm font-medium text-[#c7ddd3]">{formatLongDate()}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#fffdf8] sm:text-4xl">
+            Agenda de hoy
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#e2e8dc]">
+            {appointments.loading
+              ? 'Cargando las citas confirmadas.'
+              : appointments.error
+                ? 'No pudimos consultar la agenda.'
+                : appointmentsToday > 0
+                  ? `Hay ${appointmentsToday} ${appointmentsToday === 1 ? 'cita confirmada' : 'citas confirmadas'} para hoy. Aquí también verás lo que sigue.`
+                  : 'Hoy no hay citas confirmadas. Las próximas atenciones aparecerán aquí.'}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link
+              to="/citas/nueva"
+              className="inline-flex items-center gap-2 rounded-md bg-[#f2eee4] px-4 py-2.5 text-[13px] font-semibold text-[#205e56] transition-colors hover:bg-white"
+            >
+              <Plus className="h-4 w-4" />
+              Agendar cita
+            </Link>
+            <Link
+              to="/pacientes/nuevo"
+              className="inline-flex items-center gap-2 rounded-md border border-white/25 px-4 py-2.5 text-[13px] font-medium text-[#fffdf8] transition-colors hover:bg-white/10"
+            >
+              <UserPlus className="h-4 w-4" />
+              Registrar paciente
+            </Link>
+          </div>
+        </div>
+        <div className="dashboard-hero-date flex flex-col items-start gap-1 border-t pt-4 lg:block lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <p className="text-xs font-medium text-[#c7ddd3]">Atenciones de hoy</p>
+          <p className="text-5xl font-semibold leading-none tabular-nums text-[#fffdf8] sm:text-6xl">
+            {appointments.loading || appointments.error ? '—' : appointmentsToday}
+          </p>
+          <p className="text-xs text-[#e2e8dc]">{appointmentsToday === 1 ? 'cita confirmada' : 'citas confirmadas'}</p>
+        </div>
+      </section>
 
       {errors.length > 0 && (
         <div className="mb-5 space-y-2">
@@ -129,169 +178,148 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* Hero */}
-      <section className="relative mb-6 overflow-hidden rounded-2xl border border-line bg-surface/70 p-6 sm:p-8">
-        <div aria-hidden="true" className="absolute inset-0 grid-pattern opacity-60" />
-        <div aria-hidden="true" className="absolute -right-24 -top-28 h-72 w-72 rounded-full bg-brand/15 blur-3xl" />
-        <div aria-hidden="true" className="absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-sky-500/10 blur-3xl" />
-
-        <div className="relative max-w-2xl">
-          <Badge tone="brand">Sistema operativo</Badge>
-          <h2 className="mt-4 font-display text-2xl font-bold tracking-tight sm:text-[32px]">
-            <span className="text-gradient">{greeting()}</span>
-            , esta es tu agenda de hoy
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            {stats.confirmed} citas confirmadas · {patients.data?.length ?? 0} pacientes registrados ·{' '}
-            {notifications.data?.length ?? 0} notificaciones enviadas.
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link to="/citas/nueva" className={buttonClass('primary')}>
-              <CalendarDays className="h-4 w-4" strokeWidth={2} />
-              Reservar cita
-            </Link>
-            <Link to="/pacientes/nuevo" className={buttonClass('secondary')}>
-              <Users className="h-4 w-4" strokeWidth={1.9} />
-              Nuevo paciente
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Métricas */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Pacientes"
-          value={patients.loading ? '—' : (patients.data?.length ?? 0)}
-          hint="patient-service · 8081"
-          icon={Users}
-          accent="brand"
-        />
-        <StatCard
-          label="Citas totales"
-          value={appointments.loading ? '—' : stats.total}
-          hint="appointment-service · 8082"
-          icon={CalendarDays}
-          accent="sky"
-        />
-        <StatCard
-          label="Confirmadas"
-          value={appointments.loading ? '—' : stats.confirmed}
-          hint="Ocupan turno de agenda"
-          icon={CalendarCheck}
-          accent="violet"
-        />
-        <StatCard
-          label="Notificaciones"
-          value={notifications.loading ? '—' : (notifications.data?.length ?? 0)}
-          hint="notification-service · 8083"
-          icon={BellRing}
-          accent="amber"
-        />
-      </div>
-
-      {/* Gráficos */}
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(18rem,0.82fr)]">
         <Card>
-          <CardHeader title="Estado de las citas" description="Confirmadas vs. canceladas" />
-          <div className="px-4 py-4">
-            {appointments.loading ? (
-              <Skeleton className="h-44 w-full" />
-            ) : stats.total === 0 ? (
-              <EmptyState
-                icon={CalendarDays}
-                title="Sin datos todavía"
-                description="Reserva la primera cita para ver la distribución."
-              />
-            ) : (
-              <div className="flex items-center gap-2">
-                <div className="h-44 w-1/2 min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={statusData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={46}
-                        outerRadius={68}
-                        paddingAngle={4}
-                        stroke="none"
-                      >
-                        {statusData.map((entry, index) => (
-                          <Cell key={entry.name} fill={palette.slices[index % palette.slices.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip contentStyle={tooltipStyle} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <ul className="flex-1 space-y-2 text-xs">
-                  {statusData.map((entry, index) => (
-                    <li key={entry.name} className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-muted">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ background: palette.slices[index % palette.slices.length] }}
-                        />
-                        {entry.name}
-                      </span>
-                      <span className="font-display font-semibold tabular-nums text-ink">{entry.value}</span>
-                    </li>
-                  ))}
-                </ul>
+          <CardHeader
+            title="Lo que sigue en consulta"
+            description="Las próximas citas confirmadas, por horario."
+            actions={
+              <Link to="/citas" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+                Abrir agenda
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
+          {appointments.loading ? (
+            <div className="space-y-3 px-5 py-5">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-8 w-full" />
+              ))}
+            </div>
+          ) : appointmentSchedule.upcoming.length === 0 ? (
+            <div className="px-6 py-9 sm:px-8">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-elevated text-brand">
+                <CalendarDays className="h-5 w-5" strokeWidth={1.7} />
               </div>
-            )}
-          </div>
+              <h2 className="mt-4 text-lg font-semibold text-ink">La agenda está en calma.</h2>
+              <p className="mt-1 max-w-md text-sm leading-relaxed text-muted">
+                No hay próximas citas confirmadas. Cuando reserves la siguiente, la verás aquí.
+              </p>
+              <Link
+                to="/citas/nueva"
+                className="mt-4 inline-flex items-center gap-2 rounded-md bg-brand px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-strong"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Agendar la siguiente
+              </Link>
+            </div>
+          ) : (
+            <Table>
+              <THead>
+                <Tr>
+                  <Th>Fecha y hora</Th>
+                  <Th>Paciente</Th>
+                  <Th>Médico</Th>
+                </Tr>
+              </THead>
+              <TBody>
+                {appointmentSchedule.upcoming.map((appointment) => {
+                  const name = namesById.get(appointment.patientId) ?? `Paciente #${appointment.patientId}`
+                  return (
+                    <Tr key={appointment.id}>
+                      <Td className="whitespace-nowrap text-xs font-medium tabular-nums text-muted">
+                        {formatDateTime(appointment.dateTime)}
+                      </Td>
+                      <Td className="font-medium">{name}</Td>
+                      <Td className="text-muted">{appointment.doctorName}</Td>
+                    </Tr>
+                  )
+                })}
+              </TBody>
+            </Table>
+          )}
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader title="Citas por médico" description="Solo citas confirmadas" />
-          <div className="px-2 py-4">
-            {appointments.loading ? (
-              <Skeleton className="h-44 w-full" />
-            ) : doctorData.length === 0 ? (
-              <EmptyState
-                icon={TriangleAlert}
-                title="Aún no hay médicos con citas"
-                description="Cuando confirmes una cita aparecerá aquí el conteo por profesional."
-              />
-            ) : (
-              <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={doctorData} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 8 }}>
-                    <CartesianGrid horizontal={false} stroke={palette.grid} />
-                    <XAxis
-                      type="number"
-                      allowDecimals={false}
-                      stroke={palette.text}
-                      tickLine={false}
-                      axisLine={false}
-                      fontSize={11}
-                    />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      width={130}
-                      stroke={palette.text}
-                      tickLine={false}
-                      axisLine={false}
-                      fontSize={11}
-                    />
-                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: palette.grid }} />
-                    <Bar dataKey="citas" fill={palette.brand} radius={[0, 6, 6, 0]} barSize={14} />
-                  </BarChart>
-                </ResponsiveContainer>
+        <aside className="space-y-5">
+          <section className="rounded-2xl border border-line bg-surface p-5">
+            <p className="text-xs font-medium text-muted">En el consultorio</p>
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-ink">Pacientes en el directorio</p>
+                <p className="mt-1 text-4xl font-semibold leading-none tabular-nums text-brand">
+                  {patients.loading ? '—' : (patients.data?.length ?? 0)}
+                </p>
               </div>
+              <Link
+                to="/pacientes"
+                className="mb-0.5 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+              >
+                Ver pacientes
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <dl className="mt-5 divide-y divide-[var(--line)] border-t border-line text-sm">
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-muted">Citas registradas</dt>
+                <dd className="font-semibold tabular-nums text-ink">{appointments.loading ? '—' : stats.total}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-muted">Confirmadas</dt>
+                <dd className="font-semibold tabular-nums text-ink">{appointments.loading ? '—' : stats.confirmed}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-muted">Avisos registrados</dt>
+                <dd className="font-semibold tabular-nums text-ink">
+                  {notifications.loading ? '—' : (notifications.data?.length ?? 0)}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <Card>
+            <CardHeader title="El pulso de la semana" description="Citas confirmadas por día." />
+            {appointments.loading ? (
+              <div className="space-y-3 px-5 py-5">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <Skeleton key={index} className="h-7 w-full" />
+                ))}
+              </div>
+            ) : (
+              <>
+                {appointmentSchedule.dailyCounts.every((day) => day.count === 0) && (
+                  <p className="px-5 pt-4 text-xs leading-relaxed text-muted">
+                    Semana despejada por ahora; los nuevos turnos se reflejarán aquí.
+                  </p>
+                )}
+                <Table>
+                  <THead>
+                    <Tr>
+                      <Th>Día</Th>
+                      <Th className="text-right">Citas</Th>
+                    </Tr>
+                  </THead>
+                  <TBody>
+                    {appointmentSchedule.dailyCounts.map((day) => (
+                      <Tr key={day.key}>
+                        <Td className={day.isToday ? 'font-semibold text-brand' : 'text-muted'}>
+                          {day.isToday ? 'Hoy · ' : ''}
+                          {day.label}
+                        </Td>
+                        <Td className="text-right font-semibold tabular-nums">{day.count}</Td>
+                      </Tr>
+                    ))}
+                  </TBody>
+                </Table>
+              </>
             )}
-          </div>
-        </Card>
+          </Card>
+        </aside>
       </div>
 
       <Card className="mt-4">
         <CardHeader
-          title="Notificaciones de los últimos 7 días"
-          description="Despachadas por notification-service al confirmar citas"
+          title="Mensajes de confirmación"
+          description="Actividad de los últimos siete días."
           actions={
             <Link to="/notificaciones" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
               Ver bandeja
@@ -302,6 +330,18 @@ export function Dashboard() {
         <div className="px-2 py-4">
           {notifications.loading ? (
             <Skeleton className="h-40 w-full" />
+          ) : (notifications.data?.length ?? 0) === 0 ? (
+            <div className="flex flex-col items-start gap-2 px-5 py-7 sm:flex-row sm:items-center sm:gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-elevated text-brand">
+                <MessageSquareText className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-semibold text-ink">Aún no hay mensajes que contar.</p>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+                  Las confirmaciones de citas aparecerán aquí cuando se registren los primeros avisos.
+                </p>
+              </div>
+            </div>
           ) : (
             <div className="h-40">
               <ResponsiveContainer width="100%" height="100%">
@@ -318,7 +358,7 @@ export function Dashboard() {
                   />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Line
-                    type="monotone"
+                    type="linear"
                     dataKey="notificaciones"
                     stroke={palette.brand}
                     strokeWidth={2.4}
@@ -331,80 +371,6 @@ export function Dashboard() {
           )}
         </div>
       </Card>
-
-      {/* Últimas citas */}
-      <Card className="mt-4">
-        <CardHeader
-          title="Últimas citas"
-          description="Las 5 más recientes"
-          actions={
-            <Link to="/citas" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
-              Ver agenda
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          }
-        />
-
-        {appointments.loading ? (
-          <div className="space-y-3 px-5 py-5">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-10 w-full" />
-            ))}
-          </div>
-        ) : latest.length === 0 ? (
-          <EmptyState
-            icon={CalendarDays}
-            title="Todavía no hay citas"
-            description="Reserva la primera cita y aquí verás el resumen de la agenda."
-            action={
-              <Link to="/citas/nueva" className={buttonClass('primary', 'sm', 'mt-1')}>
-                Reservar cita
-              </Link>
-            }
-          />
-        ) : (
-          <Table>
-            <THead>
-              <Tr>
-                <Th>Paciente</Th>
-                <Th>Médico</Th>
-                <Th>Fecha y hora</Th>
-                <Th>Estado</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {latest.map((appointment, index) => {
-                const name = namesById.get(appointment.patientId) ?? `Paciente #${appointment.patientId}`
-                return (
-                  <motion.tr
-                    key={appointment.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.04, duration: 0.22 }}
-                    className="group transition-colors hover:bg-elevated/40"
-                  >
-                    <Td>
-                      <span className="flex items-center gap-2.5">
-                        <Avatar name={name} size="sm" />
-                        <span className="font-medium text-ink">{name}</span>
-                      </span>
-                    </Td>
-                    <Td className="text-muted">{appointment.doctorName}</Td>
-                    <Td className="whitespace-nowrap font-mono text-xs tabular-nums text-muted">
-                      {formatDateTime(appointment.dateTime)}
-                    </Td>
-                    <Td>
-                      <Badge tone={appointment.status === 'CONFIRMED' ? 'success' : 'neutral'}>
-                        {appointment.status === 'CONFIRMED' ? 'Confirmada' : 'Cancelada'}
-                      </Badge>
-                    </Td>
-                  </motion.tr>
-                )
-              })}
-            </TBody>
-          </Table>
-        )}
-      </Card>
-    </>
+    </div>
   )
 }

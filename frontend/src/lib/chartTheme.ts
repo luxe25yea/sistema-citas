@@ -10,21 +10,21 @@ export interface ChartPalette {
 }
 
 const DARK: ChartPalette = {
-  brand: '#2dd4bf',
-  grid: 'rgba(148, 163, 184, 0.14)',
-  text: '#8ba0ba',
-  tooltipBg: '#0d1626',
-  tooltipBorder: 'rgba(148, 163, 184, 0.18)',
-  slices: ['#2dd4bf', '#fb7185', '#a78bfa', '#38bdf8', '#fbbf24'],
+  brand: '#6dc4b4',
+  grid: 'rgba(237, 240, 231, 0.12)',
+  text: '#a9b5aa',
+  tooltipBg: '#202f29',
+  tooltipBorder: '#3b4a42',
+  slices: ['#6dc4b4', '#fb7185', '#a78bfa', '#3e8f83', '#fbbf24'],
 }
 
 const LIGHT: ChartPalette = {
-  brand: '#0d9488',
-  grid: 'rgba(15, 23, 42, 0.08)',
-  text: '#5b6b82',
-  tooltipBg: '#ffffff',
-  tooltipBorder: 'rgba(15, 23, 42, 0.12)',
-  slices: ['#0d9488', '#e11d48', '#7c3aed', '#0284c7', '#d97706'],
+  brand: '#205e56',
+  grid: 'rgba(38, 59, 55, 0.1)',
+  text: '#687872',
+  tooltipBg: '#fffdf8',
+  tooltipBorder: '#ded8ca',
+  slices: ['#205e56', '#dc2626', '#7c3aed', '#2f8c7d', '#d97706'],
 }
 
 export function chartPalette(theme: Theme): ChartPalette {

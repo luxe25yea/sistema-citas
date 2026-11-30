@@ -1,13 +1,8 @@
 @import "tailwindcss";
 
-/*
- * Design tokens "dark-first".
- * El tema oscuro vive en :root y el claro en [data-theme="light"],
- * así los mismos componentes funcionan en ambos sin duplicar clases.
- */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -20,30 +15,28 @@
 }
 
 :root,
-[data-theme="dark"] {
-  --canvas: #070d18;
-  --surface: #0d1626;
-  --elevated: #121f33;
-  --line: rgba(148, 163, 184, 0.14);
-  --ink: #e7eef9;
-  --muted: #8ba0ba;
-  --brand: #2dd4bf;
-  --brand-strong: #14b8a6;
-  --grid-line: rgba(148, 163, 184, 0.1);
-  color-scheme: dark;
+[data-theme="light"] {
+  --canvas: #f2eee4;
+  --surface: #fffdf8;
+  --elevated: #ebe6da;
+  --line: #ded8ca;
+  --ink: #263b37;
+  --muted: #687872;
+  --brand: #205e56;
+  --brand-strong: #17473f;
+  color-scheme: light;
 }
 
-[data-theme="light"] {
-  --canvas: #f3f6fb;
-  --surface: #ffffff;
-  --elevated: #eef3fa;
-  --line: rgba(15, 23, 42, 0.1);
-  --ink: #0f172a;
-  --muted: #5b6b82;
-  --brand: #0d9488;
-  --brand-strong: #0f766e;
-  --grid-line: rgba(15, 23, 42, 0.07);
-  color-scheme: light;
+[data-theme="dark"] {
+  --canvas: #182622;
+  --surface: #202f29;
+  --elevated: #2a3932;
+  --line: #3b4a42;
+  --ink: #edf0e7;
+  --muted: #a9b5aa;
+  --brand: #6dc4b4;
+  --brand-strong: #83d2c2;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -62,6 +55,13 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
   }
 
   ::selection {
@@ -106,31 +106,9 @@
   }
 }
 
-/* Patrón de cuadrícula sutil para el hero del dashboard */
-@utility grid-pattern {
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 34px 34px;
-}
-
-/* Texto con degradado de marca */
-@utility text-gradient {
-  background-image: linear-gradient(100deg, var(--ink) 10%, var(--brand) 85%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* Desvanecido de bordes para tablas anchas */
 @utility mask-fade-x {
   mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
-}
-
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
 }
 
 .skeleton {
@@ -139,16 +117,47 @@
   background: color-mix(in srgb, var(--muted) 14%, transparent);
 }
 
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--muted) 16%, transparent),
-    transparent
-  );
-  animation: shimmer 1.6s infinite;
+.dashboard {
+  --canvas: #f2eee4;
+  --surface: #fffdf8;
+  --elevated: #ebe6da;
+  --line: #ded8ca;
+  --ink: #263b37;
+  --muted: #687872;
+  --brand: #205e56;
+  --brand-strong: #17473f;
+  color: var(--ink);
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-theme="dark"] .dashboard {
+  --canvas: #182622;
+  --surface: #202f29;
+  --elevated: #2a3932;
+  --line: #3b4a42;
+  --ink: #edf0e7;
+  --muted: #a9b5aa;
+  --brand: #6dc4b4;
+  --brand-strong: #83d2c2;
+}
+
+.dashboard-hero {
+  background: #205e56;
+  color: #f6f1e6;
+}
+
+[data-theme="dark"] .dashboard-hero {
+  background: #17473f;
+}
+
+.dashboard-hero-date {
+  border-color: rgb(246 241 230 / 24%);
+}
+
+.dashboard thead {
+  background-color: var(--elevated);
+}
+
+.dashboard tbody tr:hover {
+  background-color: color-mix(in srgb, var(--elevated) 65%, transparent);
 }

@@ -86,11 +86,11 @@ export function timeLabel(value: string): string {
 
 /** Paleta estable por médico: el mismo nombre siempre recibe el mismo color */
 const DOCTOR_TONES = [
-  'border-sky-400/70 bg-sky-400/10 text-sky-200',
-  'border-teal-400/70 bg-teal-400/10 text-teal-200',
-  'border-violet-400/70 bg-violet-400/10 text-violet-200',
-  'border-amber-400/70 bg-amber-400/10 text-amber-200',
-  'border-rose-400/70 bg-rose-400/10 text-rose-200',
+  'border-emerald-200 bg-emerald-50 text-emerald-900 [data-theme=dark]:border-emerald-400/50 [data-theme=dark]:bg-emerald-400/10 [data-theme=dark]:text-emerald-200',
+  'border-teal-200 bg-teal-50 text-teal-900 [data-theme=dark]:border-teal-400/50 [data-theme=dark]:bg-teal-400/10 [data-theme=dark]:text-teal-200',
+  'border-violet-200 bg-violet-50 text-violet-900 [data-theme=dark]:border-violet-400/50 [data-theme=dark]:bg-violet-400/10 [data-theme=dark]:text-violet-200',
+  'border-amber-200 bg-amber-50 text-amber-900 [data-theme=dark]:border-amber-400/50 [data-theme=dark]:bg-amber-400/10 [data-theme=dark]:text-amber-200',
+  'border-rose-200 bg-rose-50 text-rose-900 [data-theme=dark]:border-rose-400/50 [data-theme=dark]:bg-rose-400/10 [data-theme=dark]:text-rose-200',
 ]
 
 export function doctorTone(doctorName: string): string {

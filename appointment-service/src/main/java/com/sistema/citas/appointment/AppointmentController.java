@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +33,8 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/appointments")
 public class AppointmentController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AppointmentController.class);
 
     private final AppointmentRepository appointmentRepository;
     private final PatientClient patientClient;
@@ -159,21 +163,19 @@ public class AppointmentController {
 
         // Envío desacoplado de la notificación hacia notification-service vía OpenFeign
         try {
-            String message = String.format(
-                    "Su cita médica con %s para el %s ha sido confirmada.",
-                    saved.getDoctorName(),
-                    saved.getDateTime()
-            );
             notificationClient.sendNotification(new CreateNotificationRequest(
                     saved.getId(),
                     patient.id(),
                     patient.email(),
-                    message
+                    patient.phone(),
+                    saved.getDoctorName(),
+                    saved.getDateTime(),
+                    request.whatsappOptIn()
             ));
-        } catch (Exception e) {
+        } catch (FeignException e) {
             // Tolerancia a fallos: La indisponibilidad del servicio de notificaciones no aborta la reserva
-            System.err.println("Advertencia: No se pudo enviar la notificación para la cita "
-                    + saved.getId() + ": " + e.getMessage());
+            LOGGER.warn("No se pudo registrar la notificación para la cita {} (HTTP {}).",
+                    saved.getId(), e.status());
         }
 
         // Construcción de la URI del nuevo recurso creado (/appointments/{id})

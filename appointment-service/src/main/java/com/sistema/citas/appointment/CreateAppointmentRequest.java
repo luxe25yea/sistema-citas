@@ -27,6 +27,8 @@ public record CreateAppointmentRequest(
 
         // Motivo descriptivo de la consulta
         @NotBlank(message = "El motivo de la cita es obligatorio")
-        String reason
+        String reason,
+
+        Boolean whatsappOptIn
 ) {
 }

@@ -52,7 +52,7 @@ class PatientControllerTest {
                     "firstName": "Carlos",
                     "lastName": "Mendoza",
                     "email": "carlos.mendoza@ejemplo.com",
-                    "phone": "+54 11 5555 0404"
+                    "phone": "+52 55 5555 0404"
                 }
                 """;
 
@@ -94,7 +94,7 @@ class PatientControllerTest {
                     "firstName": "Ana",
                     "lastName": "Otra",
                     "email": "ana.gomez@ejemplo.com",
-                    "phone": "+54 11 9999 9999"
+                    "phone": "+52 55 9999 9999"
                 }
                 """;
 

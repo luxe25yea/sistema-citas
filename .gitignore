@@ -13,6 +13,9 @@ target/
 *.log
 *.log.*
 HELP.md
+.env
+.env.*
+!.env.example
 
 # Frontend (React + Vite)
 node_modules/

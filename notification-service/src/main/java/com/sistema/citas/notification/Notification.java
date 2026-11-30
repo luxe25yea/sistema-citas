@@ -29,11 +29,24 @@ public class Notification {
     @Column(nullable = false)
     private Long patientId;
 
-    @Column(nullable = false)
+    @Column
     private String recipientEmail;
+
+    @Column(nullable = false, length = 32)
+    private String recipientPhone;
 
     @Column(nullable = false, length = 1000)
     private String message;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private NotificationChannel channel;
+
+    @Column(length = 255)
+    private String providerMessageId;
+
+    @Column(length = 255)
+    private String deliveryError;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
@@ -46,14 +59,20 @@ public class Notification {
     public Notification() {
     }
 
-    // Constructor con campos principales
-    public Notification(Long appointmentId, Long patientId, String recipientEmail, String message) {
+    public Notification(
+            Long appointmentId,
+            Long patientId,
+            String recipientEmail,
+            String recipientPhone,
+            String message) {
         this.appointmentId = appointmentId;
         this.patientId = patientId;
         this.recipientEmail = recipientEmail;
+        this.recipientPhone = recipientPhone;
         this.message = message;
+        this.channel = NotificationChannel.WHATSAPP;
         this.createdAt = LocalDateTime.now();
-        this.status = NotificationStatus.SENT;
+        this.status = NotificationStatus.PENDING;
     }
 
     public Long getId() {
@@ -84,6 +103,14 @@ public class Notification {
         this.recipientEmail = recipientEmail;
     }
 
+    public String getRecipientPhone() {
+        return recipientPhone;
+    }
+
+    public void setRecipientPhone(String recipientPhone) {
+        this.recipientPhone = recipientPhone;
+    }
+
     public String getMessage() {
         return message;
     }
@@ -106,5 +133,29 @@ public class Notification {
 
     public void setStatus(NotificationStatus status) {
         this.status = status;
+    }
+
+    public NotificationChannel getChannel() {
+        return channel;
+    }
+
+    public void setChannel(NotificationChannel channel) {
+        this.channel = channel;
+    }
+
+    public String getProviderMessageId() {
+        return providerMessageId;
+    }
+
+    public void setProviderMessageId(String providerMessageId) {
+        this.providerMessageId = providerMessageId;
+    }
+
+    public String getDeliveryError() {
+        return deliveryError;
+    }
+
+    public void setDeliveryError(String deliveryError) {
+        this.deliveryError = deliveryError;
     }
 }

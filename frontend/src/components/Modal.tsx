@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useId, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { useDialogA11y } from '../hooks/useDialogA11y'
 
 interface ModalProps {
   open: boolean
@@ -12,37 +13,35 @@ interface ModalProps {
 }
 
 export function Modal({ open, title, description, onClose, children, footer }: ModalProps) {
+  const titleId = useId()
+  const descriptionId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useDialogA11y(open, onClose, dialogRef)
+
   return (
-    <AnimatePresence>
+    <>
       {open && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
-        >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <button
             type="button"
             aria-label="Cerrar"
             onClick={onClose}
-            className="absolute inset-0 cursor-default bg-black/65 backdrop-blur-sm"
+            className="absolute inset-0 cursor-default bg-slate-950/45"
           />
 
-          <motion.div
+          <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={title}
-            initial={{ opacity: 0, y: 14, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]"
+            aria-labelledby={titleId}
+            aria-describedby={description ? descriptionId : undefined}
+            tabIndex={-1}
+            className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg border border-line bg-surface shadow-xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
               <div>
-                <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
-                {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
+                <h3 id={titleId} className="text-base font-semibold text-ink">{title}</h3>
+                {description && <p id={descriptionId} className="mt-0.5 text-xs text-muted">{description}</p>}
               </div>
               <button
                 type="button"
@@ -57,9 +56,9 @@ export function Modal({ open, title, description, onClose, children, footer }: M
             <div className="px-5 py-4">{children}</div>
 
             {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-4">{footer}</div>}
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   )
 }

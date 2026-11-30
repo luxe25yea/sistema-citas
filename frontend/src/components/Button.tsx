@@ -4,21 +4,21 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md'
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45'
+  'inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-offset-2'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-brand text-[#04211d] shadow-[0_12px_32px_-16px_var(--brand)] hover:brightness-110 active:scale-[0.98]',
+    'bg-brand text-white shadow-sm shadow-brand/15 hover:bg-brand-strong active:bg-brand-strong [data-theme=dark]:bg-[#17473f] [data-theme=dark]:hover:bg-[#205e56] [data-theme=dark]:active:bg-[#205e56]',
   secondary:
-    'border border-line bg-elevated/70 text-ink hover:border-brand/30 hover:bg-elevated active:scale-[0.98]',
+    'border border-line bg-surface text-ink hover:bg-elevated',
   ghost: 'text-muted hover:bg-elevated/60 hover:text-ink',
   danger:
-    'border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:border-rose-500/50 hover:bg-rose-500/20 active:scale-[0.98]',
+    'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 [data-theme=dark]:border-rose-500/30 [data-theme=dark]:bg-rose-500/10 [data-theme=dark]:text-rose-300 [data-theme=dark]:hover:bg-rose-500/20',
 }
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs',
-  md: 'px-4 py-2 text-sm',
+  sm: 'px-3 py-1.5 text-[12px]',
+  md: 'px-4 py-2.5 text-[13px]',
 }
 
 /** Clases reutilizables para cuando el "botón" es en realidad un <Link> */
