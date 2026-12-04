@@ -24,8 +24,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement
+    const bg = theme === 'light' ? '#f2eee4' : '#182622'
     root.dataset.theme = theme
     root.style.colorScheme = theme
+    root.style.backgroundColor = bg
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
     window.localStorage.setItem(STORAGE_KEY, theme)
   }, [theme])
 

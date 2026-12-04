@@ -12,6 +12,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import App from './App'
 import './index.css'
+import { AuthProvider } from './lib/auth'
 import { ThemeProvider, useTheme } from './lib/theme'
 
 function AppToaster() {
@@ -42,10 +43,12 @@ if (!container) {
 createRoot(container).render(
   <StrictMode>
     <ThemeProvider>
-      <BrowserRouter>
-        <App />
-        <AppToaster />
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <App />
+          <AppToaster />
+        </BrowserRouter>
+      </AuthProvider>
     </ThemeProvider>
   </StrictMode>,
 )

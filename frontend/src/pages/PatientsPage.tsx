@@ -1,7 +1,6 @@
-import { CalendarDays, RefreshCw, Search, UserPlus, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
+import { CalendarDays, Plus, RefreshCw, Search, UserPlus, Users, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { listPatients } from '../api/patients'
 import { Avatar } from '../components/Avatar'
 import { buttonClass } from '../components/Button'
@@ -12,25 +11,10 @@ import { Table, TBody, Td, Th, THead, Tr } from '../components/Table'
 import { useAsync } from '../hooks/useAsync'
 import { fullName } from '../lib/format'
 
-interface FlashState {
-  flash?: string
-}
-
 export function PatientsPage() {
-  const location = useLocation()
-  const navigate = useNavigate()
   const [query, setQuery] = useState('')
 
-  const { data, loading, error, reload } = useAsync(() => listPatients(), [])
-
-  // El alta de paciente navega aquí con un mensaje en el state: lo mostramos como toast
-  useEffect(() => {
-    const flash = (location.state as FlashState | null)?.flash
-    if (flash) {
-      toast.success(flash)
-      navigate(location.pathname, { replace: true, state: null })
-    }
-  }, [location.pathname, location.state, navigate])
+  const { data, loading, error, reload } = useAsync((signal) => listPatients(signal), [])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -139,14 +123,24 @@ export function PatientsPage() {
                     <p className="truncate text-xs text-muted">{patient.email}</p>
                     <p className="mt-1 font-mono text-xs tabular-nums text-muted">{patient.phone}</p>
                   </div>
-                  <Link
-                    to={`/citas?patient=${patient.id}`}
-                    aria-label={`Ver citas de ${fullName(patient)}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-brand transition-colors hover:bg-elevated"
-                  >
-                    <CalendarDays className="h-3.5 w-3.5" />
-                    Citas
-                  </Link>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Link
+                      to={`/citas?patient=${patient.id}`}
+                      aria-label={`Ver citas de ${fullName(patient)}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-muted transition-colors hover:bg-elevated hover:text-ink"
+                    >
+                      <CalendarDays className="h-3.5 w-3.5" />
+                      Citas
+                    </Link>
+                    <Link
+                      to={`/citas/nueva?patient=${patient.id}`}
+                      aria-label={`Agendar cita para ${fullName(patient)}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/10 px-2.5 py-2 text-xs font-semibold text-brand transition-colors hover:bg-brand/15"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Agendar
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -180,13 +174,22 @@ export function PatientsPage() {
                         </span>
                       </Td>
                       <Td className="text-right">
-                        <Link
-                          to={`/citas?patient=${patient.id}`}
-                          className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/30 hover:text-brand"
-                        >
-                          <CalendarDays className="h-3 w-3" />
-                          Citas
-                        </Link>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Link
+                            to={`/citas?patient=${patient.id}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand/30 hover:text-brand"
+                          >
+                            <CalendarDays className="h-3 w-3" />
+                            Citas
+                          </Link>
+                          <Link
+                            to={`/citas/nueva?patient=${patient.id}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-brand/25 bg-brand/10 px-2.5 py-1.5 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/15"
+                          >
+                            <Plus className="h-3 w-3" />
+                            Agendar
+                          </Link>
+                        </div>
                       </Td>
                     </Tr>
                   ))}

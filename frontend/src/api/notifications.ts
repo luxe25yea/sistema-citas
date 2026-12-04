@@ -1,3 +1,4 @@
+import { getDemoNotifications, withDemoFallback } from '../lib/demoData'
 import type { Notification } from '../types'
 import { request } from './http'
 
@@ -9,14 +10,14 @@ export interface NotificationFilters {
   appointmentId?: number
 }
 
-export function listNotifications(filters: NotificationFilters = {}): Promise<Notification[]> {
+export function listNotifications(filters: NotificationFilters = {}, signal?: AbortSignal): Promise<Notification[]> {
   const params = new URLSearchParams()
   if (filters.patientId) params.set('patientId', String(filters.patientId))
   if (filters.appointmentId) params.set('appointmentId', String(filters.appointmentId))
   const query = params.toString()
-  return request<Notification[]>(query ? `${BASE}?${query}` : BASE)
-}
-
-export function getNotification(id: number): Promise<Notification> {
-  return request<Notification>(`${BASE}/${id}`)
+  return withDemoFallback(
+    () => request<Notification[]>(query ? `${BASE}?${query}` : BASE, { signal }),
+    () => getDemoNotifications(filters),
+    signal,
+  )
 }

@@ -31,12 +31,7 @@ export function ConfirmDialog({
     <>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label="Cerrar"
-            onClick={onClose}
-            className="absolute inset-0 cursor-default bg-slate-950/45"
-          />
+          <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-slate-950/45" />
 
           <div
             ref={dialogRef}

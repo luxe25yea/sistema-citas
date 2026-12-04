@@ -1,9 +1,14 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Skeleton } from './components/Feedback'
+import { useAuth } from './lib/auth'
+import type { UserRole } from './types'
 
 // Code-splitting por ruta: el panel (con recharts) no pesa en la carga inicial.
+const LoginPage = lazy(() => import('./pages/LoginPage').then((module) => ({ default: module.LoginPage })))
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then((module) => ({ default: module.RegisterPage })))
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })))
 const PatientsPage = lazy(() =>
   import('./pages/PatientsPage').then((module) => ({ default: module.PatientsPage })),
@@ -40,10 +45,58 @@ function PageFallback() {
   )
 }
 
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  const location = useLocation()
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
+  }
+  return <>{children}</>
+}
+
+function PublicOnly({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  if (user) return <Navigate to="/" replace />
+  return <>{children}</>
+}
+
+function RequireRole({ allowed, children }: { allowed: UserRole[]; children: ReactNode }) {
+  const { user } = useAuth()
+  if (!user) return <Navigate to="/login" replace />
+  if (!allowed.includes(user.role)) return <Navigate to="/" replace />
+  return <>{children}</>
+}
+
 export default function App() {
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route
+        path="/login"
+        element={
+          <PublicOnly>
+            <Suspense fallback={<PageFallback />}>
+              <LoginPage />
+            </Suspense>
+          </PublicOnly>
+        }
+      />
+      <Route
+        path="/registro"
+        element={
+          <PublicOnly>
+            <Suspense fallback={<PageFallback />}>
+              <RegisterPage />
+            </Suspense>
+          </PublicOnly>
+        }
+      />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
         <Route
           index
           element={
@@ -55,17 +108,21 @@ export default function App() {
         <Route
           path="pacientes"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <PatientsPage />
-            </Suspense>
+            <RequireRole allowed={['DOCTOR', 'ADMIN']}>
+              <Suspense fallback={<PageFallback />}>
+                <PatientsPage />
+              </Suspense>
+            </RequireRole>
           }
         />
         <Route
           path="pacientes/nuevo"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <PatientNewPage />
-            </Suspense>
+            <RequireRole allowed={['DOCTOR', 'ADMIN']}>
+              <Suspense fallback={<PageFallback />}>
+                <PatientNewPage />
+              </Suspense>
+            </RequireRole>
           }
         />
         <Route
@@ -87,17 +144,21 @@ export default function App() {
         <Route
           path="notificaciones"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <NotificationsPage />
-            </Suspense>
+            <RequireRole allowed={['PATIENT', 'ADMIN']}>
+              <Suspense fallback={<PageFallback />}>
+                <NotificationsPage />
+              </Suspense>
+            </RequireRole>
           }
         />
         <Route
           path="servicios"
           element={
-            <Suspense fallback={<PageFallback />}>
-              <ServicesPage />
-            </Suspense>
+            <RequireRole allowed={['ADMIN']}>
+              <Suspense fallback={<PageFallback />}>
+                <ServicesPage />
+              </Suspense>
+            </RequireRole>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

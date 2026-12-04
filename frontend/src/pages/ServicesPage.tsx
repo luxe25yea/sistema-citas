@@ -53,17 +53,19 @@ const SERVICES: ServiceCheck[] = [
   },
 ]
 
+const CONSOLE_HOST = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
+
 const CONSOLES = [
-  { label: 'Dashboard de Eureka', href: 'http://localhost:8761', detail: 'Servicios registrados en estado UP' },
-  { label: 'Consola H2 · pacientes', href: 'http://localhost:8081/h2-console', detail: 'jdbc:h2:mem:patients · sa' },
+  { label: 'Dashboard de Eureka', href: `http://${CONSOLE_HOST}:8761`, detail: 'Servicios registrados en estado UP' },
+  { label: 'Consola H2 · pacientes', href: `http://${CONSOLE_HOST}:8081/h2-console`, detail: 'jdbc:h2:mem:patients · sa' },
   {
     label: 'Consola H2 · citas',
-    href: 'http://localhost:8082/h2-console',
+    href: `http://${CONSOLE_HOST}:8082/h2-console`,
     detail: 'jdbc:h2:mem:appointments · sa',
   },
   {
     label: 'Consola H2 · notificaciones',
-    href: 'http://localhost:8083/h2-console',
+    href: `http://${CONSOLE_HOST}:8083/h2-console`,
     detail: 'jdbc:h2:mem:notifications · sa',
   },
 ]
@@ -174,9 +176,7 @@ export function ServicesPage() {
                 <span className="text-muted">Puerto</span>
                 <span className="text-right font-mono tabular-nums text-ink">:{service.port}</span>
                 <span className="text-muted">Respuesta</span>
-                <span className="text-right text-ink">
-                  {result?.detail === 'dashboard' ? 'Consola local' : result?.detail || 'En espera'}
-                </span>
+                <span className="text-right text-ink">{result?.detail || 'En espera'}</span>
                 <span className="text-muted">Latencia</span>
                 <span className="text-right tabular-nums text-ink">
                   {result?.latencyMs != null ? `${result.latencyMs} ms` : '—'}

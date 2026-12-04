@@ -6,9 +6,6 @@
  * toISOString() ni se asume UTC para no correr las citas de horario.
  */
 
-export const FIRST_HOUR = 8
-export const LAST_HOUR = 19
-
 export interface WeekDay {
   date: Date
   /** yyyy-mm-dd en hora local */
@@ -19,8 +16,8 @@ export interface WeekDay {
   isToday: boolean
 }
 
-const WEEKDAY_FORMAT = new Intl.DateTimeFormat('es-AR', { weekday: 'short' })
-const MONTH_FORMAT = new Intl.DateTimeFormat('es-AR', { month: 'short' })
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat('es-MX', { weekday: 'short' })
+const MONTH_FORMAT = new Intl.DateTimeFormat('es-MX', { month: 'short' })
 
 export function parseLocalDateTime(value: string): Date {
   const [datePart, timePart = '00:00:00'] = value.split('T')

@@ -53,7 +53,7 @@ export function WeekCalendar({
             type="button"
             onClick={onNextWeek}
             aria-label="Semana siguiente"
-            className="rounded-lg border border-line p-1.5 text-muted transition-colors hover:border-brand/30 hover:text-ink"
+            className="rounded-md border border-line bg-surface p-1.5 text-muted transition-colors hover:border-brand/30 hover:text-brand"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -134,10 +134,10 @@ export function WeekCalendar({
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line px-5 py-3 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" /> Confirmada
+          <span className="h-2 w-2 rounded-full bg-brand" /> Confirmada (color por médico)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-slate-400" /> Cancelada
+          <span className="h-2 w-2 rounded-full bg-muted/50" /> Cancelada
         </span>
         <span className="ml-auto">Haz clic en una cita para ver el detalle</span>
       </div>

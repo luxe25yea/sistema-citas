@@ -63,3 +63,22 @@ export interface ApiErrorBody {
   /** Solo presente en errores 400 de Bean Validation */
   errors?: Record<string, string>
 }
+
+export type UserRole = 'PATIENT' | 'DOCTOR' | 'ADMIN'
+
+export interface AuthUser {
+  id: string
+  name: string
+  email: string
+  role: UserRole
+  /** ID del paciente en patient-service cuando role === 'PATIENT' */
+  patientId?: number
+  /** Nombre exacto del médico en appointment-service cuando role === 'DOCTOR' */
+  doctorName?: string
+  specialty?: string
+}
+
+export interface DoctorProfile {
+  name: string
+  specialty: string
+}

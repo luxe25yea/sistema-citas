@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -106,39 +106,10 @@
   }
 }
 
-/* Desvanecido de bordes para tablas anchas */
-@utility mask-fade-x {
-  mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
-}
-
 .skeleton {
   position: relative;
   overflow: hidden;
   background: color-mix(in srgb, var(--muted) 14%, transparent);
-}
-
-.dashboard {
-  --canvas: #f2eee4;
-  --surface: #fffdf8;
-  --elevated: #ebe6da;
-  --line: #ded8ca;
-  --ink: #263b37;
-  --muted: #687872;
-  --brand: #205e56;
-  --brand-strong: #17473f;
-  color: var(--ink);
-  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-}
-
-[data-theme="dark"] .dashboard {
-  --canvas: #182622;
-  --surface: #202f29;
-  --elevated: #2a3932;
-  --line: #3b4a42;
-  --ink: #edf0e7;
-  --muted: #a9b5aa;
-  --brand: #6dc4b4;
-  --brand-strong: #83d2c2;
 }
 
 .dashboard-hero {
@@ -152,12 +123,4 @@
 
 .dashboard-hero-date {
   border-color: rgb(246 241 230 / 24%);
-}
-
-.dashboard thead {
-  background-color: var(--elevated);
-}
-
-.dashboard tbody tr:hover {
-  background-color: color-mix(in srgb, var(--elevated) 65%, transparent);
 }

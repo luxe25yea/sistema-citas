@@ -6,7 +6,9 @@
  * UTC con toISOString(), que restaría horas según el huso del navegador.
  */
 
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat('es-AR', {
+import { parseLocalDateTime } from './calendar'
+
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat('es-MX', {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -30,7 +32,8 @@ export function fullName(person: { firstName: string; lastName: string }): strin
 
 export function formatDateTime(value?: string | null): string {
   if (!value) return '—'
-  const date = new Date(value)
+  const hasZone = /([zZ]|[+-]\d{2}:\d{2})$/.test(value)
+  const date = hasZone ? new Date(value) : parseLocalDateTime(value)
   if (Number.isNaN(date.getTime())) return value
   return DATE_TIME_FORMAT.format(date)
 }
@@ -41,13 +44,6 @@ export function formatLongDate(date: Date = new Date()): string {
   const day = parts.find((part) => part.type === 'day')?.value ?? ''
   const month = parts.find((part) => part.type === 'month')?.value ?? ''
   return `${weekday} ${day} de ${month}`.toLocaleLowerCase('es-MX')
-}
-
-export function greeting(date: Date = new Date()): string {
-  const hour = date.getHours()
-  if (hour < 12) return 'Buenos días'
-  if (hour < 19) return 'Buenas tardes'
-  return 'Buenas noches'
 }
 
 /** Valor para el atributo min de un <input type="datetime-local">: ahora mismo */

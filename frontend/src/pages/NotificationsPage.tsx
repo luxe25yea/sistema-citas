@@ -1,5 +1,5 @@
 import { BellOff, RefreshCw, Send, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { listNotifications } from '../api/notifications'
 import { listPatients } from '../api/patients'
 import { Avatar } from '../components/Avatar'
@@ -8,28 +8,43 @@ import { Card, CardHeader } from '../components/Card'
 import { EmptyState, InlineAlert, Skeleton } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { useAsync } from '../hooks/useAsync'
+import { useAuth } from '../lib/auth'
 import { formatDateTime, fullName } from '../lib/format'
 
 export function NotificationsPage() {
+  const { user } = useAuth()
+  const role = user?.role ?? 'ADMIN'
+
   const [patientFilter, setPatientFilter] = useState<number | ''>('')
   const [appointmentFilter, setAppointmentFilter] = useState('')
+  const [debouncedAppointmentFilter, setDebouncedAppointmentFilter] = useState('')
   const [filterError, setFilterError] = useState<string | null>(null)
 
-  const patients = useAsync(() => listPatients(), [])
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedAppointmentFilter(appointmentFilter), 250)
+    return () => window.clearTimeout(timer)
+  }, [appointmentFilter])
 
-  const parsedAppointmentId = appointmentFilter.trim() === '' ? undefined : Number(appointmentFilter)
+  const patients = useAsync((signal) => listPatients(signal), [])
+
+  const effectivePatientId = role === 'PATIENT' ? user?.patientId : patientFilter === '' ? undefined : patientFilter
+  const parsedAppointmentId =
+    debouncedAppointmentFilter.trim() === '' ? undefined : Number(debouncedAppointmentFilter)
   const invalidAppointmentId =
     parsedAppointmentId !== undefined && (!Number.isInteger(parsedAppointmentId) || parsedAppointmentId <= 0)
 
   const notifications = useAsync(
-    () =>
+    (signal) =>
       invalidAppointmentId
         ? Promise.resolve([])
-        : listNotifications({
-            patientId: patientFilter === '' ? undefined : patientFilter,
-            appointmentId: parsedAppointmentId,
-          }),
-    [patientFilter, parsedAppointmentId, invalidAppointmentId],
+        : listNotifications(
+            {
+              patientId: effectivePatientId,
+              appointmentId: parsedAppointmentId,
+            },
+            signal,
+          ),
+    [effectivePatientId, parsedAppointmentId, invalidAppointmentId],
   )
 
   const namesById = useMemo(() => {
@@ -50,7 +65,7 @@ export function NotificationsPage() {
 
   const items = notifications.data ?? []
   const activeFilters = [
-    patientFilter === '' ? null : namesById.get(patientFilter) ?? `Paciente #${patientFilter}`,
+    role === 'PATIENT' || patientFilter === '' ? null : namesById.get(patientFilter) ?? `Paciente #${patientFilter}`,
     appointmentFilter.trim() === '' ? null : `Cita #${appointmentFilter}`,
   ].filter((value): value is string => value !== null)
 
@@ -58,43 +73,63 @@ export function NotificationsPage() {
     <>
       <PageHeader
         eyebrow="Comunicaciones"
-        title="Notificaciones"
-        description="Confirmaciones por WhatsApp. La aceptación de Meta no confirma que el mensaje se haya entregado o leído."
+        title={role === 'PATIENT' ? 'Mis avisos' : 'Notificaciones'}
+        description={
+          role === 'PATIENT'
+            ? 'Historial de confirmaciones y recordatorios de tus citas por WhatsApp.'
+            : 'Confirmaciones por WhatsApp. La aceptación de Meta no confirma que el mensaje se haya entregado o leído.'
+        }
       />
 
-      {(filterError || notifications.error) && (
-        <div className="mb-4">
-          <InlineAlert
-            tone="error"
-            title={filterError ? 'Filtro inválido' : 'No se pudieron cargar las notificaciones'}
-          >
-            {filterError && <span id="appointment-filter-error">{filterError}</span>}
-            {!filterError && notifications.error}
-          </InlineAlert>
+      {(filterError || notifications.error || patients.error) && (
+        <div className="mb-4 space-y-2">
+          {filterError && (
+            <InlineAlert tone="error" title="Filtro inválido">
+              <span id="appointment-filter-error">{filterError}</span>
+            </InlineAlert>
+          )}
+          {!filterError && notifications.error && (
+            <InlineAlert tone="error" title="No se pudieron cargar las notificaciones">
+              {notifications.error}
+            </InlineAlert>
+          )}
+          {patients.error && (
+            <InlineAlert tone="error" title="No se pudo cargar el directorio de pacientes">
+              {patients.error}
+            </InlineAlert>
+          )}
         </div>
       )}
 
       <Card>
         <CardHeader
           title={`${items.length} ${items.length === 1 ? 'aviso' : 'avisos'}`}
-          description={activeFilters.length > 0 ? `Filtros activos: ${activeFilters.join(' · ')}` : 'Filtra por paciente o número de cita.'}
+          description={
+            activeFilters.length > 0
+              ? `Filtros activos: ${activeFilters.join(' · ')}`
+              : role === 'PATIENT'
+                ? 'Filtra por número de cita.'
+                : 'Filtra por paciente o número de cita.'
+          }
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Filtrar por paciente"
-                value={patientFilter}
-                onChange={(event) =>
-                  setPatientFilter(event.target.value === '' ? '' : Number(event.target.value))
-                }
-                className="rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
-              >
-                <option value="">Todos los pacientes</option>
-                {(patients.data ?? []).map((patient) => (
-                  <option key={patient.id} value={patient.id}>
-                    {fullName(patient)}
-                  </option>
-                ))}
-              </select>
+              {role !== 'PATIENT' && (
+                <select
+                  aria-label="Filtrar por paciente"
+                  value={patientFilter}
+                  onChange={(event) =>
+                    setPatientFilter(event.target.value === '' ? '' : Number(event.target.value))
+                  }
+                  className="rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+                >
+                  <option value="">Todos los pacientes</option>
+                  {(patients.data ?? []).map((patient) => (
+                    <option key={patient.id} value={patient.id}>
+                      {fullName(patient)}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <input
                 type="number"
@@ -125,7 +160,10 @@ export function NotificationsPage() {
 
               <button
                 type="button"
-                onClick={notifications.reload}
+                onClick={() => {
+                  notifications.reload()
+                  if (patients.error) patients.reload()
+                }}
                 title="Recargar"
                 aria-label="Recargar"
                 disabled={notifications.loading || invalidAppointmentId}

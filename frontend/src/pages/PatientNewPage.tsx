@@ -23,10 +23,34 @@ export function PatientNewPage() {
 
   function update<K extends keyof CreatePatientInput>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }))
+    setFieldErrors((current) => {
+      if (!current[key]) return current
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
+
+  function validateForm(): Record<string, string> {
+    const errors: Record<string, string> = {}
+    if (!form.firstName.trim()) errors.firstName = 'Ingresa el nombre del paciente.'
+    if (!form.lastName.trim()) errors.lastName = 'Ingresa el apellido del paciente.'
+    const email = form.email.trim()
+    if (!email) errors.email = 'Ingresa el correo electrónico.'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Ingresa un correo electrónico válido.'
+    if (!form.phone.trim()) errors.phone = 'Ingresa un teléfono de contacto.'
+    return errors
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const clientErrors = validateForm()
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors)
+      setGeneralError('Revisa los campos marcados antes de continuar.')
+      return
+    }
+
     setSaving(true)
     setGeneralError(null)
     setFieldErrors({})

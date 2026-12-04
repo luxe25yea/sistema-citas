@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Sistema distribuido de reservas y notificación de citas médicas" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#f5f7fa" />
+    <meta name="theme-color" content="#f2eee4" />
     <title>Sistema de Citas</title>
     <script>
       // Aplica el tema antes del primer pintado para evitar el flash de tema claro/oscuro.
@@ -14,9 +14,12 @@
         try {
           var stored = localStorage.getItem('sistema-citas:theme:v2')
           var theme = stored === 'light' || stored === 'dark' ? stored : 'light'
+          var bg = theme === 'light' ? '#f2eee4' : '#182622'
           document.documentElement.dataset.theme = theme
           document.documentElement.style.colorScheme = theme
-          document.documentElement.style.backgroundColor = theme === 'light' ? '#f5f7fa' : '#101820'
+          document.documentElement.style.backgroundColor = bg
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', bg)
         } catch (error) {
           document.documentElement.dataset.theme = 'light'
         }
