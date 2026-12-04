@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1e8">
+  <title>Cómo funciona el sistema de citas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f1e8;
+      --surface: #fffdf8;
+      --ink: #173c38;
+      --muted: #64736d;
+      --teal: #16786f;
+      --teal-deep: #10584f;
+      --teal-soft: #e4f0e9;
+      --amber: #bf754c;
+      --amber-soft: #f5eadc;
+      --blue-soft: #e9eff2;
+      --line: #d7ddd4;
+      --shadow: 0 18px 54px rgba(35, 57, 48, .09);
+      font-family: "Aptos", "Segoe UI", "Trebuchet MS", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 88% 2%, rgba(216, 232, 221, .65), transparent 34rem),
+        var(--paper);
+    }
+
+    button { font: inherit; }
+
+    .page {
+      width: min(1240px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 48px 0 58px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 20px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--teal);
+      font-size: .76rem;
+      font-weight: 850;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 25px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--amber);
+      content: "";
+    }
+
+    .tag {
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,253,248,.7);
+      font-size: .78rem;
+      font-weight: 650;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      max-width: 860px;
+      margin-bottom: 14px;
+      font-size: clamp(2.6rem, 6vw, 4.8rem);
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+
+    h1 span { color: var(--teal); }
+
+    .intro {
+      max-width: 760px;
+      margin-bottom: 28px;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      line-height: 1.6;
+    }
+
+    .panel {
+      margin-top: 22px;
+      padding: clamp(16px, 3vw, 30px);
+      border: 1px solid rgba(255,255,255,.95);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+
+    .panel h2 {
+      margin-bottom: 7px;
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      letter-spacing: -.035em;
+    }
+
+    .panel-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .94rem;
+      line-height: 1.5;
+    }
+
+    .diagram-scroll {
+      overflow-x: auto;
+      border-radius: 18px;
+      background:
+        linear-gradient(rgba(22,120,111,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(22,120,111,.035) 1px, transparent 1px),
+        #fbfaf5;
+      background-size: 24px 24px;
+      scrollbar-color: #9ebbb0 transparent;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      min-width: 920px;
+      height: auto;
+    }
+
+    .node-box {
+      fill: #fffdf8;
+      stroke: #d8dfd7;
+      stroke-width: 1.5;
+    }
+
+    .node-accent { fill: var(--teal); }
+    .node-warm { fill: var(--amber); }
+    .node-soft { fill: #dcece3; }
+    .node-soft-warm { fill: #f3e7d8; }
+    .node-title {
+      fill: var(--ink);
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -.4px;
+    }
+    .node-sub {
+      fill: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+    }
+    .node-chip {
+      fill: var(--teal-deep);
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .route-label {
+      fill: var(--teal-deep);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .small-label {
+      fill: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .route {
+      fill: none;
+      stroke: var(--teal);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      marker-end: url(#arrow-teal);
+      transition: stroke-width .2s ease, opacity .2s ease;
+    }
+
+    .route.internal {
+      stroke: var(--amber);
+      marker-end: url(#arrow-amber);
+    }
+
+    .route.registry {
+      stroke: #81958c;
+      stroke-dasharray: 6 7;
+      stroke-width: 2;
+      marker-end: url(#arrow-muted);
+    }
+
+    .route.external {
+      stroke: #426d83;
+      marker-end: url(#arrow-blue);
+    }
+
+    .route.response {
+      stroke: #527d73;
+      stroke-dasharray: 4 5;
+      marker-end: url(#arrow-muted);
+    }
+
+    .node {
+      transition: opacity .2s ease, filter .2s ease;
+    }
+
+    .node.is-muted, .route.is-muted { opacity: .2; }
+
+    .node.is-active .node-box {
+      stroke: var(--amber);
+      stroke-width: 3;
+    }
+
+    .route.is-active {
+      stroke-width: 5;
+      opacity: 1;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px 20px;
+      margin-top: 17px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .legend-line {
+      width: 28px;
+      height: 0;
+      border-top: 3px solid var(--teal);
+    }
+
+    .legend-line.internal { border-color: var(--amber); }
+    .legend-line.registry { border-top: 2px dashed #81958c; }
+    .legend-line.external { border-color: #426d83; }
+
+    .flow-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .button {
+      min-height: 42px;
+      padding: 9px 15px;
+      border: 0;
+      border-radius: 12px;
+      color: white;
+      background: var(--teal);
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .button:hover { background: var(--teal-deep); }
+    .button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+    .flow-status {
+      min-height: 1.4em;
+      margin: 0;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+
+    .walkthrough {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .step {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fffefa;
+    }
+
+    .step-number {
+      display: grid;
+      width: 29px;
+      height: 29px;
+      margin-bottom: 12px;
+      place-items: center;
+      border-radius: 10px;
+      color: var(--teal-deep);
+      background: var(--teal-soft);
+      font-size: .8rem;
+      font-weight: 850;
+    }
+
+    .step h3 {
+      margin-bottom: 7px;
+      font-size: 1rem;
+      letter-spacing: -.02em;
+    }
+
+    .step p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+    }
+
+    code {
+      color: var(--teal-deep);
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: .9em;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .callout {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 15px;
+      color: #66503e;
+      background: var(--amber-soft);
+      font-size: .9rem;
+      line-height: 1.5;
+    }
+
+    .callout strong { color: var(--ink); }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 18px 4px 0;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+
+    @media (max-width: 900px) {
+      .walkthrough { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel-head { flex-direction: column; }
+    }
+
+    @media (max-width: 560px) {
+      .page { width: min(100% - 24px, 1240px); padding-top: 28px; }
+      .topline { align-items: flex-start; flex-direction: column; }
+      .panel { padding: 15px; border-radius: 19px; }
+      .walkthrough { grid-template-columns: 1fr; }
+      .flow-controls { align-items: flex-start; flex-direction: column; }
+      .tag { white-space: normal; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 12mm; }
+      body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .page { width: 100%; padding: 0; }
+      .panel { box-shadow: none; break-inside: avoid; }
+      .diagram-scroll { overflow: visible; }
+      svg { min-width: 0; }
+      .flow-controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="topline">
+        <span class="eyebrow">Sistema de citas · arquitectura</span>
+        <span class="tag">Diagrama para exposición · versión Docker</span>
+      </div>
+      <h1>Cómo funciona <span>el sistema</span></h1>
+      <p class="intro">El navegador entra por el frontend y Nginx distribuye las rutas API. Los microservicios se registran en Eureka y se comunican entre sí con OpenFeign.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="map-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="map-title">Mapa de componentes y conexiones</h2>
+          <p>Las flechas muestran el recorrido de las solicitudes; Eureka registra y ayuda a localizar servicios, pero no reenvía el tráfico del navegador.</p>
+        </div>
+        <span class="tag">Puertos publicados en localhost</span>
+      </div>
+
+      <div class="diagram-scroll" tabindex="0" aria-label="Diagrama desplazable horizontalmente en pantallas pequeñas">
+        <svg viewBox="0 0 1160 710" role="img" aria-labelledby="svg-title svg-desc">
+          <title id="svg-title">Arquitectura de microservicios del sistema de citas</title>
+          <desc id="svg-desc">El navegador se conecta al frontend con Nginx. Nginx enruta las tres APIs a sus microservicios. Eureka registra los servicios. Citas llama a pacientes y notificaciones con OpenFeign; notificaciones puede llamar a Meta WhatsApp Cloud API.</desc>
+          <defs>
+            <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#16786f"></path>
+            </marker>
+            <marker id="arrow-amber" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#bf754c"></path>
+            </marker>
+            <marker id="arrow-muted" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#81958c"></path>
+            </marker>
+            <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#426d83"></path>
+            </marker>
+          </defs>
+
+          <g class="routes">
+            <path class="route" data-step="1" d="M195 355 H258"></path>
+            <text class="route-label" x="202" y="338">HTTP</text>
+
+            <path class="route" data-step="2" d="M465 320 C510 320 512 245 565 245"></path>
+            <text class="route-label" x="474" y="286">/api/patients</text>
+            <path class="route" data-step="2" d="M465 355 H565"></path>
+            <text class="route-label" x="474" y="344">/api/appointments</text>
+            <path class="route" data-step="2" d="M465 390 C510 390 512 550 565 550"></path>
+            <text class="route-label" x="474" y="430">/api/notifications</text>
+
+            <path class="route registry" data-step="3" d="M760 245 C815 245 810 140 866 140"></path>
+            <path class="route registry" data-step="3" d="M760 400 C827 400 805 165 866 165"></path>
+            <path class="route registry" data-step="3" d="M760 550 C840 550 790 190 866 190"></path>
+
+            <path class="route internal" data-step="4" d="M565 376 C525 350 525 282 565 260"></path>
+            <path class="route internal" data-step="5" d="M760 412 C808 430 808 518 760 535"></path>
+            <path class="route external" data-step="6" d="M760 568 C812 568 812 568 866 568"></path>
+
+            <path class="route response" data-step="7" d="M565 430 C520 450 520 470 465 430"></path>
+          </g>
+
+          <g class="node" data-node="browser">
+            <rect class="node-box" x="28" y="292" width="167" height="126" rx="18"></rect>
+            <circle class="node-accent" cx="56" cy="320" r="9"></circle>
+            <text class="node-title" x="48" y="355">Navegador</text>
+            <text class="node-sub" x="48" y="380">React SPA</text>
+            <text class="node-chip" x="48" y="401">localhost:3000</text>
+          </g>
+
+          <g class="node" data-node="proxy">
+            <rect class="node-box" x="258" y="270" width="207" height="170" rx="20"></rect>
+            <rect class="node-soft" x="280" y="292" width="42" height="28" rx="9"></rect>
+            <text class="node-chip" x="289" y="311">API</text>
+            <text class="node-title" x="280" y="352">Frontend + Nginx</text>
+            <text class="node-sub" x="280" y="378">Sirve la SPA y hace</text>
+            <text class="node-sub" x="280" y="398">reverse proxy</text>
+            <text class="node-chip" x="280" y="422">Quita el prefijo /api</text>
+          </g>
+
+          <g class="node" data-node="patient">
+            <rect class="node-box" x="565" y="205" width="195" height="116" rx="17"></rect>
+            <rect class="node-soft" x="582" y="222" width="9" height="82" rx="4"></rect>
+            <text class="node-title" x="605" y="245">Pacientes</text>
+            <text class="node-sub" x="605" y="267">patient-service · :8081</text>
+            <text class="node-chip" x="605" y="293">H2 · patients</text>
+          </g>
+
+          <g class="node" data-node="appointment">
+            <rect class="node-box" x="565" y="350" width="195" height="116" rx="17"></rect>
+            <rect class="node-warm" x="582" y="367" width="9" height="82" rx="4"></rect>
+            <text class="node-title" x="605" y="390">Citas</text>
+            <text class="node-sub" x="605" y="412">appointment-service · :8082</text>
+            <text class="node-chip" x="605" y="438">H2 · appointments</text>
+          </g>
+
+          <g class="node" data-node="notification">
+            <rect class="node-box" x="565" y="500" width="195" height="116" rx="17"></rect>
+            <rect class="node-soft" x="582" y="517" width="9" height="82" rx="4"></rect>
+            <text class="node-title" x="605" y="540">Notificaciones</text>
+            <text class="node-sub" x="605" y="562">notification-service · :8083</text>
+            <text class="node-chip" x="605" y="588">H2 · notifications</text>
+          </g>
+
+          <g class="node" data-node="eureka">
+            <rect class="node-box" x="866" y="96" width="254" height="126" rx="19"></rect>
+            <rect class="node-soft" x="886" y="116" width="42" height="30" rx="9"></rect>
+            <text class="node-chip" x="892" y="136">UP</text>
+            <text class="node-title" x="886" y="172">Eureka Server</text>
+            <text class="node-sub" x="886" y="196">Registro y descubrimiento · :8761</text>
+          </g>
+
+          <g class="node" data-node="meta">
+            <rect class="node-box" x="866" y="510" width="254" height="116" rx="19"></rect>
+            <rect class="node-soft-warm" x="886" y="529" width="62" height="27" rx="9"></rect>
+            <text class="node-chip" x="895" y="547">HTTPS</text>
+            <text class="node-title" x="886" y="581">Meta WhatsApp API</text>
+            <text class="node-sub" x="886" y="605">Solo con consentimiento y configuración</text>
+          </g>
+
+          <text class="small-label" x="783" y="333" transform="rotate(-90 783 333)">registro + heartbeats</text>
+          <text class="small-label" x="471" y="485">respuesta HTTP</text>
+          <text class="small-label" x="799" y="462">OpenFeign</text>
+          <text class="small-label" x="795" y="594">API externa</text>
+        </svg>
+      </div>
+
+      <div class="legend" aria-label="Leyenda">
+        <span class="legend-item"><span class="legend-line"></span>HTTP por Nginx</span>
+        <span class="legend-item"><span class="legend-line registry"></span>Registro en Eureka</span>
+        <span class="legend-item"><span class="legend-line internal"></span>Llamadas internas con Feign</span>
+        <span class="legend-item"><span class="legend-line external"></span>Servicio externo de Meta</span>
+      </div>
+
+      <div class="flow-controls">
+        <button class="button" id="flow-button" type="button">Recorrer una reserva</button>
+        <p class="flow-status" id="flow-status" aria-live="polite">Pulsa el botón para destacar el recorrido de una cita, paso a paso.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="request-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="request-title">Así viaja una petición para reservar</h2>
+          <p>Ejemplo de una llamada desde el frontend: <code>POST /api/appointments</code>.</p>
+        </div>
+      </div>
+
+      <div class="walkthrough">
+        <article class="step">
+          <span class="step-number">01</span>
+          <h3>El navegador envía</h3>
+          <p>La SPA manda un <code>POST</code> con los datos de la cita en JSON a la ruta de Nginx.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">02</span>
+          <h3>Nginx enruta</h3>
+          <p>Reenvía <code>/api/appointments</code> a <code>appointment-service:8082/appointments</code>, quitando <code>/api</code>.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">03</span>
+          <h3>Citas valida y guarda</h3>
+          <p>Consulta al paciente con Feign, verifica conflictos de médico y paciente, y guarda la cita en su H2.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">04</span>
+          <h3>Se registra el aviso</h3>
+          <p>Citas llama a notificaciones con Feign. Ese servicio omite WhatsApp si no hay consentimiento.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">05</span>
+          <h3>La respuesta regresa</h3>
+          <p>La API responde y el frontend muestra el resultado. Una falla de notificación no cancela la cita ya guardada.</p>
+        </article>
+      </div>
+
+      <div class="callout">
+        <span aria-hidden="true">↳</span>
+        <span><strong>Respuestas importantes:</strong> <code>201 Created</code> al crear la cita; <code>404</code> si el paciente no existe; <code>409 Conflict</code> si el horario está ocupado. En Docker, los servicios se encuentran por sus nombres dentro de la red de Compose.</span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Base de datos H2 independiente por servicio; al estar en memoria, los datos se pierden al detener el contenedor.</span>
+      <span>Archivo local · sin dependencias externas</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const button = document.getElementById("flow-button");
+      const status = document.getElementById("flow-status");
+      const nodes = Array.from(document.querySelectorAll("[data-node]"));
+      const routes = Array.from(document.querySelectorAll(".route[data-step]"));
+      const steps = [
+        {
+          nodes: ["browser", "proxy"],
+          route: "1",
+          text: "1 de 7 · El navegador envía la solicitud HTTP al frontend con Nginx."
+        },
+        {
+          nodes: ["proxy", "appointment"],
+          route: "2",
+          text: "2 de 7 · Nginx enruta /api/appointments a appointment-service:8082/appointments."
+        },
+        {
+          nodes: ["appointment", "patient", "eureka"],
+          route: "3,4",
+          text: "3 de 7 · Eureka localiza patient-service y OpenFeign consulta si el paciente existe."
+        },
+        {
+          nodes: ["appointment"],
+          route: "",
+          text: "4 de 7 · Citas revisa los conflictos y guarda el turno en su base H2."
+        },
+        {
+          nodes: ["appointment", "notification", "eureka"],
+          route: "5",
+          text: "5 de 7 · Citas solicita a notification-service que registre el resultado del aviso."
+        },
+        {
+          nodes: ["notification", "meta"],
+          route: "6",
+          text: "6 de 7 · Con consentimiento y credenciales configuradas, notificaciones llama a Meta por HTTPS."
+        },
+        {
+          nodes: ["appointment", "proxy", "browser"],
+          route: "7",
+          text: "7 de 7 · La respuesta HTTP regresa por Nginx al navegador."
+        }
+      ];
+      let current = -1;
+
+      function resetHighlights() {
+        nodes.forEach((node) => node.classList.remove("is-active", "is-muted"));
+        routes.forEach((route) => route.classList.remove("is-active", "is-muted"));
+      }
+
+      button.addEventListener("click", () => {
+        current = (current + 1) % steps.length;
+        const step = steps[current];
+        resetHighlights();
+        nodes.forEach((node) => {
+          const active = step.nodes.includes(node.dataset.node);
+          node.classList.toggle("is-active", active);
+          node.classList.toggle("is-muted", !active);
+        });
+        routes.forEach((route) => {
+          const active = step.route.split(",").includes(route.dataset.step);
+          route.classList.toggle("is-active", active);
+          route.classList.toggle("is-muted", !active);
+        });
+        status.textContent = step.text;
+        button.textContent = current === steps.length - 1 ? "Reiniciar recorrido" : "Siguiente paso";
+        if (current === steps.length - 1) {
+          button.addEventListener("click", resetAfterFinish, { once: true });
+        }
+      });
+
+      function resetAfterFinish() {
+        current = -1;
+        resetHighlights();
+        status.textContent = "Recorrido terminado. Puedes volver a iniciarlo.";
+        button.textContent = "Recorrer una reserva";
+      }
+    })();
+  </script>
+</body>
+</html>

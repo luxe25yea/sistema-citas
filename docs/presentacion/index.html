@@ -1,0 +1,683 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2ea">
+  <title>Sistema de citas médicas — Presentación</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f2ea;
+      --surface: #fffdf8;
+      --ink: #173b38;
+      --muted: #60716b;
+      --teal: #16786f;
+      --teal-dark: #105b55;
+      --teal-pale: #dcece5;
+      --sand: #e8dfcf;
+      --coral: #d57f5b;
+      --line: rgba(23, 59, 56, .14);
+      --shadow: 0 24px 70px rgba(35, 57, 48, .12);
+      font-family: "Aptos", "Segoe UI", "Trebuchet MS", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(211, 227, 214, .55), transparent 34rem),
+        var(--paper);
+      overflow: hidden;
+    }
+
+    button { font: inherit; }
+
+    .deck {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 3.25rem 3.5rem 5.25rem;
+    }
+
+    .slide {
+      width: min(1120px, 100%);
+      height: min(680px, calc(100svh - 8.5rem));
+      min-height: 480px;
+      position: relative;
+      display: none;
+      overflow: hidden;
+      padding: clamp(2rem, 5vw, 4.5rem);
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: 30px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      animation: enter .32s ease-out both;
+    }
+
+    .slide.active { display: flex; flex-direction: column; }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(10px) scale(.995); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      margin: 0 0 1.2rem;
+      color: var(--teal);
+      font-size: .77rem;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 25px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--coral);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { letter-spacing: -.045em; }
+
+    h1 {
+      max-width: 760px;
+      margin-bottom: 1.2rem;
+      font-size: clamp(3rem, 7vw, 5.9rem);
+      line-height: .98;
+      font-weight: 750;
+    }
+
+    h2 {
+      max-width: 850px;
+      margin-bottom: .85rem;
+      font-size: clamp(2.15rem, 4.5vw, 3.65rem);
+      line-height: 1.02;
+      font-weight: 740;
+    }
+
+    h3 { margin-bottom: .55rem; font-size: 1.2rem; }
+
+    .lead {
+      max-width: 690px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: clamp(1.05rem, 1.7vw, 1.32rem);
+      line-height: 1.6;
+    }
+
+    .cover {
+      justify-content: center;
+      background:
+        radial-gradient(circle at 84% 30%, rgba(216, 234, 224, .84), transparent 25rem),
+        var(--surface);
+    }
+
+    .cover::after {
+      content: "+";
+      position: absolute;
+      top: 8%;
+      right: 12%;
+      color: rgba(22,120,111,.13);
+      font-size: clamp(15rem, 32vw, 27rem);
+      font-weight: 300;
+      line-height: .8;
+      pointer-events: none;
+    }
+
+    .cover-copy { position: relative; z-index: 1; }
+    .cover h1 span { color: var(--teal); }
+    .cover .lead { max-width: 570px; }
+
+    .cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .65rem;
+      margin-top: 2.2rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      padding: .55rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,253,248,.78);
+      color: var(--ink);
+      font-size: .85rem;
+      font-weight: 650;
+    }
+
+    .grid-2, .grid-3, .grid-4 {
+      display: grid;
+      gap: 1rem;
+      margin-top: auto;
+      padding-top: 1.7rem;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      min-width: 0;
+      padding: 1.25rem;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fffefa;
+    }
+
+    .card.tinted { background: #edf4ee; }
+    .card.warm { background: #f5eee2; }
+
+    .card p, .card li {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: .96rem;
+      line-height: 1.5;
+    }
+
+    .card ul { margin: .55rem 0 0; padding-left: 1.1rem; }
+    .card li + li { margin-top: .35rem; }
+
+    .icon {
+      display: grid;
+      width: 2.5rem;
+      height: 2.5rem;
+      margin-bottom: 1rem;
+      place-items: center;
+      border-radius: 13px;
+      background: var(--teal-pale);
+      color: var(--teal-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: 1fr auto 1.35fr auto 1fr;
+      align-items: center;
+      gap: .65rem;
+      margin: auto 0;
+      padding: 1.6rem;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #fbfaf5;
+    }
+
+    .arch-node {
+      padding: 1.15rem .8rem;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: white;
+      text-align: center;
+    }
+
+    .arch-node.primary { border-color: rgba(22,120,111,.32); background: #edf5f0; }
+    .arch-node strong { display: block; margin-bottom: .35rem; font-size: 1rem; }
+    .arch-node small { color: var(--muted); line-height: 1.4; }
+    .arch-arrow { color: var(--teal); font-size: 1.5rem; font-weight: 800; }
+
+    .architecture-note {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: .8rem;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    .stack-list { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; margin-top: auto; padding-top: 1.4rem; }
+    .stack-item { padding: 1rem 1.1rem; border-left: 3px solid var(--teal); border-radius: 0 14px 14px 0; background: #f4f3ec; }
+    .stack-item strong { display: block; margin-bottom: .2rem; }
+    .stack-item span { color: var(--muted); font-size: .92rem; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: .65rem;
+      margin: auto 0;
+      counter-reset: flow;
+    }
+
+    .flow-step {
+      position: relative;
+      min-height: 175px;
+      padding: 1.15rem;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: #fffefa;
+      counter-increment: flow;
+    }
+
+    .flow-step::before {
+      content: "0" counter(flow);
+      display: block;
+      margin-bottom: 1.1rem;
+      color: var(--teal);
+      font-size: .82rem;
+      font-weight: 850;
+      letter-spacing: .12em;
+    }
+
+    .flow-step:not(:last-child)::after {
+      content: "›";
+      position: absolute;
+      top: 42%;
+      right: -.62rem;
+      z-index: 1;
+      display: grid;
+      width: 1.2rem;
+      height: 1.6rem;
+      place-items: center;
+      color: var(--teal);
+      background: var(--surface);
+      font-size: 1.4rem;
+      font-weight: 800;
+    }
+
+    .flow-step strong { display: block; margin-bottom: .5rem; }
+    .flow-step p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: .9rem;
+      margin-top: auto;
+      padding: 1rem 1.2rem;
+      border-radius: 16px;
+      background: #f6eee3;
+      color: #66503e;
+      line-height: 1.5;
+    }
+
+    .callout strong { color: var(--ink); }
+
+    .endpoint-group { display: grid; gap: .75rem; margin-top: auto; padding-top: 1.2rem; }
+    .endpoint-row {
+      display: grid;
+      grid-template-columns: minmax(155px, .7fr) 1.5fr;
+      gap: 1rem;
+      align-items: center;
+      padding: .9rem 1.1rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fffefa;
+    }
+
+    code {
+      color: var(--teal-dark);
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: .9em;
+      font-weight: 700;
+    }
+
+    .endpoint-row p { margin: 0; color: var(--muted); font-size: .93rem; }
+
+    .status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin-top: auto; padding-top: 1.5rem; }
+    .status { padding: 1rem; border-radius: 16px; background: #f3f4ed; }
+    .status strong { display: block; margin-bottom: .3rem; }
+    .status p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .status .sent { color: var(--teal-dark); }
+    .status .skipped { color: #8a653e; }
+    .status .failed { color: #a64d3e; }
+
+    .closing { justify-content: center; background: linear-gradient(135deg, #f8f6ef, #e6f0e9); }
+    .closing h2 { max-width: 700px; font-size: clamp(3rem, 7vw, 5.6rem); }
+    .closing .lead { max-width: 560px; }
+    .closing-mark { margin-top: 2rem; color: var(--teal); font-size: 1rem; font-weight: 750; letter-spacing: .08em; }
+
+    .slide-index {
+      position: absolute;
+      right: 2rem;
+      bottom: 1.55rem;
+      color: #8b9690;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+    }
+
+    .controls {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .65rem;
+      padding: .8rem 1rem;
+    }
+
+    .control-btn {
+      display: grid;
+      width: 2.7rem;
+      height: 2.7rem;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(255,253,248,.94);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 5px 16px rgba(35,57,48,.08);
+    }
+
+    .control-btn:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); }
+    .control-btn:disabled { opacity: .38; cursor: default; }
+
+    .dots { display: flex; gap: .35rem; margin: 0 .4rem; }
+    .dot {
+      width: .48rem;
+      height: .48rem;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: #b6c1ba;
+      cursor: pointer;
+    }
+    .dot.active { width: 1.35rem; background: var(--teal); }
+    .help { position: fixed; right: 1.2rem; bottom: 1.6rem; color: #79857e; font-size: .75rem; }
+
+    @media (max-width: 760px) {
+      body { overflow: auto; }
+      .deck { min-height: 100svh; padding: 1rem 1rem 5rem; }
+      .slide { height: auto; min-height: calc(100svh - 6.5rem); padding: 2rem 1.4rem 3.7rem; border-radius: 23px; }
+      .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+      .grid-2, .stack-list { grid-template-columns: 1fr; }
+      .architecture { grid-template-columns: 1fr; gap: .4rem; }
+      .arch-arrow { transform: rotate(90deg); text-align: center; }
+      .architecture-note { flex-direction: column; }
+      .flow { grid-template-columns: 1fr; gap: .5rem; }
+      .flow-step { min-height: auto; }
+      .flow-step::before { margin-bottom: .45rem; }
+      .flow-step:not(:last-child)::after { content: "⌄"; top: auto; right: 50%; bottom: -.9rem; transform: translateX(50%); }
+      .endpoint-row { grid-template-columns: 1fr; gap: .25rem; }
+      .status-grid { grid-template-columns: 1fr; }
+      .help { display: none; }
+      .slide-index { right: 1.4rem; bottom: 1.2rem; }
+      .controls { padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
+    }
+
+    @media (max-width: 430px) {
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      h1 { font-size: 3rem; }
+      h2 { font-size: 2.3rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 0; }
+      body { overflow: visible; background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .deck { display: block; min-height: 0; padding: 0; }
+      .slide, .slide.active {
+        display: flex !important;
+        width: 100vw;
+        height: 100vh;
+        min-height: 0;
+        padding: 2.5rem 3.2rem;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        animation: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .controls, .help { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="Presentación del sistema de citas médicas">
+    <section class="slide cover active" aria-label="Portada">
+      <div class="cover-copy">
+        <p class="eyebrow">Proyecto académico · Programación de Servicios Web</p>
+        <h1>Sistema de<br><span>citas médicas</span></h1>
+        <p class="lead">Una plataforma para organizar pacientes y agenda, con confirmaciones por WhatsApp y servicios independientes.</p>
+        <div class="cover-meta">
+          <span class="pill">React + TypeScript</span>
+          <span class="pill">Java + Spring Boot</span>
+          <span class="pill">Arquitectura de microservicios</span>
+        </div>
+      </div>
+      <span class="slide-index">01 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="Propósito del sistema">
+      <p class="eyebrow">01 · Propósito</p>
+      <h2>De la reserva a la confirmación, sin perder el hilo.</h2>
+      <p class="lead">El sistema reúne las tareas principales de una agenda médica y separa cada responsabilidad para que sea más sencillo consultar, validar y dar seguimiento a las citas.</p>
+      <div class="grid-3">
+        <article class="card tinted">
+          <div class="icon">01</div>
+          <h3>Pacientes</h3>
+          <p>Registrar, consultar y localizar la información de cada paciente.</p>
+        </article>
+        <article class="card warm">
+          <div class="icon">02</div>
+          <h3>Agenda</h3>
+          <p>Crear citas y evitar cruces de horario para el paciente o el médico.</p>
+        </article>
+        <article class="card">
+          <div class="icon">03</div>
+          <h3>Seguimiento</h3>
+          <p>Consultar el resultado de los intentos de confirmación por WhatsApp.</p>
+        </article>
+      </div>
+      <span class="slide-index">02 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="Arquitectura">
+      <p class="eyebrow">02 · Arquitectura</p>
+      <h2>Una aplicación, cuatro servicios con responsabilidades claras.</h2>
+      <p class="lead">El frontend se comunica con la API mediante Nginx. Los servicios backend se registran en Eureka y se conectan entre sí con OpenFeign.</p>
+      <div class="architecture" role="img" aria-label="Frontend conectado al gateway Nginx y a los microservicios">
+        <div class="arch-node">
+          <strong>Frontend</strong>
+          <small>React · TypeScript<br>Puerto 3000</small>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node primary">
+          <strong>Nginx / API</strong>
+          <small>Proxy de rutas<br>/api/*</small>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <strong>Microservicios</strong>
+          <small>Pacientes · Citas<br>Notificaciones · Eureka</small>
+        </div>
+      </div>
+      <div class="architecture-note">
+        <span><strong>Descubrimiento:</strong> Eureka registra los servicios.</span>
+        <span><strong>Comunicación:</strong> OpenFeign conecta citas con pacientes y notificaciones.</span>
+      </div>
+      <span class="slide-index">03 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="Cómo funcionan las peticiones">
+      <p class="eyebrow">03 · Petición y respuesta</p>
+      <h2>Del navegador al microservicio, y de vuelta.</h2>
+      <p class="lead">Ejemplo: al reservar una cita, el frontend envía una petición HTTP a la ruta de la API.</p>
+      <div class="flow">
+        <article class="flow-step"><strong>Frontend</strong><p>Envía <code>POST /api/appointments</code> con los datos de la cita en JSON.</p></article>
+        <article class="flow-step"><strong>Nginx</strong><p>Recibe la ruta y la reenvía al servicio correspondiente; quita el prefijo <code>/api</code>.</p></article>
+        <article class="flow-step"><strong>appointment-service</strong><p>Valida el paciente y revisa conflictos; consulta a otros servicios con OpenFeign.</p></article>
+        <article class="flow-step"><strong>Respuesta HTTP</strong><p>El backend devuelve el resultado en JSON, o un error como <code>404</code> o <code>409</code>.</p></article>
+        <article class="flow-step"><strong>Interfaz</strong><p>Muestra la confirmación o el mensaje de error devuelto por la API.</p></article>
+      </div>
+      <div class="callout"><span>↳</span><span>En producción, <code>/api/appointments</code> llega internamente a <code>appointment-service:8082/appointments</code>. El navegador se comunica con Nginx y no necesita llamar directamente a cada microservicio.</span></div>
+      <span class="slide-index">04 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="Tecnologías">
+      <p class="eyebrow">04 · Tecnologías</p>
+      <h2>Herramientas elegidas para cada parte del sistema.</h2>
+      <div class="stack-list">
+        <div class="stack-item"><strong>Frontend</strong><span>React 19 · TypeScript · Vite · Tailwind CSS</span></div>
+        <div class="stack-item"><strong>Backend</strong><span>Java 17 · Spring Boot · Spring Cloud</span></div>
+        <div class="stack-item"><strong>Servicios</strong><span>Eureka para registro · OpenFeign para llamadas</span></div>
+        <div class="stack-item"><strong>Datos y ejecución</strong><span>Spring Data JPA · H2 en memoria · Docker Compose</span></div>
+      </div>
+      <div class="callout"><span>↳</span><span><strong>Importante:</strong> cada microservicio usa su propia base H2 en memoria; los datos se reinician al detener el servicio.</span></div>
+      <span class="slide-index">05 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="Flujo de reservación">
+      <p class="eyebrow">05 · Flujo de una cita</p>
+      <h2>¿Qué ocurre cuando se agenda una consulta?</h2>
+      <div class="flow">
+        <article class="flow-step"><strong>Se captura</strong><p>El frontend envía paciente, médico, fecha y motivo.</p></article>
+        <article class="flow-step"><strong>Se valida</strong><p>Citas consulta que el paciente exista mediante OpenFeign.</p></article>
+        <article class="flow-step"><strong>Se revisa</strong><p>Se comprueba que paciente y médico no tengan ese turno ocupado.</p></article>
+        <article class="flow-step"><strong>Se registra</strong><p>La cita queda guardada con su estado y horario.</p></article>
+        <article class="flow-step"><strong>Se notifica</strong><p>Si hay consentimiento, se solicita la confirmación por WhatsApp.</p></article>
+      </div>
+      <div class="callout"><span>!</span><span>Si el paciente no existe, la API responde <code>404</code>. Si hay conflicto de horario, responde <code>409 Conflict</code>.</span></div>
+      <span class="slide-index">06 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="Servicio de notificaciones">
+      <p class="eyebrow">06 · Microservicio de notificaciones</p>
+      <h2>La confirmación tiene su propio servicio y su propio historial.</h2>
+      <p class="lead">Corre en el puerto <strong>8083</strong>. Recibe los datos de la cita, respeta el consentimiento del paciente y usa la API de WhatsApp Business de Meta.</p>
+      <div class="status-grid">
+        <div class="status"><strong class="sent">SENT</strong><p>Meta aceptó la solicitud de envío; no confirma entrega ni lectura.</p></div>
+        <div class="status"><strong class="skipped">SKIPPED</strong><p>No se envió porque el paciente no autorizó el contacto por WhatsApp.</p></div>
+        <div class="status"><strong class="failed">FAILED</strong><p>El intento no se completó; se conserva el resultado para revisar el historial.</p></div>
+      </div>
+      <div class="callout"><span>↳</span><span>Para enviar mensajes reales se requiere configurar credenciales de Meta y una plantilla aprobada. Las credenciales se leen del entorno, no se guardan en el repositorio.</span></div>
+      <span class="slide-index">07 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="API">
+      <p class="eyebrow">07 · API principal</p>
+      <h2>Endpoints para consultar, reservar y dar seguimiento.</h2>
+      <div class="endpoint-group">
+        <div class="endpoint-row"><code>GET /patients</code><p>Lista pacientes; también permite consultar uno con <code>/patients/{id}</code>.</p></div>
+        <div class="endpoint-row"><code>POST /patients</code><p>Registra un paciente; devuelve <code>201 Created</code>.</p></div>
+        <div class="endpoint-row"><code>GET /appointments</code><p>Lista citas; admite filtro por <code>patientId</code>.</p></div>
+        <div class="endpoint-row"><code>POST /appointments</code><p>Reserva una cita y valida paciente y conflictos de agenda.</p></div>
+        <div class="endpoint-row"><code>DELETE /appointments/{id}</code><p>Cancela la cita; cambia su estado a <code>CANCELLED</code>.</p></div>
+        <div class="endpoint-row"><code>GET /notifications</code><p>Consulta notificaciones; filtra por paciente o cita.</p></div>
+      </div>
+      <span class="slide-index">08 / 10</span>
+    </section>
+
+    <section class="slide" aria-label="Interfaz">
+      <p class="eyebrow">08 · Experiencia de uso</p>
+      <h2>La interfaz acompaña el trabajo diario de la clínica.</h2>
+      <div class="grid-2">
+        <article class="card tinted">
+          <div class="icon">A</div>
+          <h3>Agenda y pacientes</h3>
+          <ul>
+            <li>Panel con resumen y actividad próxima.</li>
+            <li>Búsqueda de pacientes y formularios claros.</li>
+            <li>Agenda con filtros y vista semanal.</li>
+          </ul>
+        </article>
+        <article class="card warm">
+          <div class="icon">B</div>
+          <h3>Seguimiento y accesibilidad</h3>
+          <ul>
+            <li>Historial de notificaciones y estado de servicios.</li>
+            <li>Diseño adaptable a móvil y escritorio.</li>
+            <li>Estados vacíos, errores y carga más claros.</li>
+          </ul>
+        </article>
+      </div>
+      <div class="callout"><span>↳</span><span>La aplicación conserva el mismo flujo de API; la interfaz facilita la consulta y captura de información.</span></div>
+      <span class="slide-index">09 / 10</span>
+    </section>
+
+    <section class="slide closing" aria-label="Cierre">
+      <p class="eyebrow">Cierre</p>
+      <h2>Una agenda conectada, con reglas claras y seguimiento.</h2>
+      <p class="lead">El proyecto integra frontend, microservicios, validación de citas y notificaciones, manteniendo cada responsabilidad separada.</p>
+      <p class="closing-mark">SISTEMA DE CITAS MÉDICAS · PREGUNTAS</p>
+      <span class="slide-index">10 / 10</span>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Controles de diapositivas">
+    <button class="control-btn" id="prev" type="button" aria-label="Diapositiva anterior">←</button>
+    <div class="dots" id="dots" aria-label="Elegir diapositiva"></div>
+    <button class="control-btn" id="next" type="button" aria-label="Siguiente diapositiva">→</button>
+  </nav>
+  <p class="help">← → navegar · F pantalla completa · Ctrl+P imprimir</p>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const dots = document.getElementById("dots");
+      const previous = document.getElementById("prev");
+      const next = document.getElementById("next");
+      let current = 0;
+
+      slides.forEach((slide, index) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "dot";
+        dot.setAttribute("aria-label", `Ir a la diapositiva ${index + 1}`);
+        dot.addEventListener("click", () => show(index));
+        dots.append(dot);
+      });
+
+      const indicators = Array.from(dots.children);
+
+      function show(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, position) => {
+          const active = position === current;
+          slide.classList.toggle("active", active);
+          slide.setAttribute("aria-hidden", String(!active));
+        });
+        indicators.forEach((dot, position) => {
+          const active = position === current;
+          dot.classList.toggle("active", active);
+          dot.setAttribute("aria-current", active ? "step" : "false");
+        });
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        document.title = `${String(current + 1).padStart(2, "0")} · Sistema de citas médicas`;
+      }
+
+      previous.addEventListener("click", () => show(current - 1));
+      next.addEventListener("click", () => show(current + 1));
+
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(current - 1);
+        } else if (event.key === "Home") {
+          show(0);
+        } else if (event.key === "End") {
+          show(slides.length - 1);
+        } else if (event.key.toLowerCase() === "f") {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        }
+      });
+
+      show(0);
+    })();
+  </script>
+</body>
+</html>

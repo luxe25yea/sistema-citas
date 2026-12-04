@@ -1,0 +1,1429 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2eee4">
+  <title>01 · Sistema Distribuido de Citas Médicas</title>
+  <style>
+    :root,
+    [data-theme="light"] {
+      color-scheme: light;
+      --canvas: #f2eee4;
+      --surface: #fffdf8;
+      --elevated: #ebe6da;
+      --surface-soft: #f7f4ec;
+      --line: #ded8ca;
+      --line-strong: rgba(38, 59, 55, .22);
+      --ink: #263b37;
+      --muted: #60716b;
+      --brand: #205e56;
+      --brand-strong: #17473f;
+      --brand-pale: #dcece5;
+      --coral: #c96846;
+      --coral-pale: #f7e6de;
+      --amber: #9b6b27;
+      --amber-pale: #f6ecd8;
+      --danger: #a84237;
+      --danger-pale: #fae4e1;
+      --shadow: 0 24px 70px rgba(28, 46, 42, .11);
+      --glow: rgba(32, 94, 86, .12);
+      --code-bg: #eef2ee;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #182622;
+      --surface: #202f29;
+      --elevated: #2a3932;
+      --surface-soft: #24352f;
+      --line: #3b4a42;
+      --line-strong: rgba(237, 240, 231, .22);
+      --ink: #edf0e7;
+      --muted: #a9b5aa;
+      --brand: #6dc4b4;
+      --brand-strong: #89d6c8;
+      --brand-pale: rgba(109, 196, 180, .15);
+      --coral: #e59373;
+      --coral-pale: rgba(229, 147, 115, .16);
+      --amber: #e2b46d;
+      --amber-pale: rgba(226, 180, 109, .16);
+      --danger: #e48479;
+      --danger-pale: rgba(228, 132, 121, .16);
+      --shadow: 0 28px 80px rgba(0, 0, 0, .42);
+      --glow: rgba(109, 196, 180, .10);
+      --code-bg: #15211d;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 8%, var(--glow), transparent 36rem),
+        radial-gradient(ellipse at 88% 92%, var(--glow), transparent 34rem),
+        var(--canvas);
+      overflow: hidden;
+      transition: background-color .25s ease, color .25s ease;
+    }
+
+    button { font: inherit; color: inherit; }
+
+    /* Top progress bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: transparent;
+      z-index: 20;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--brand), var(--coral));
+      transition: width .35s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    /* Stage */
+    .deck {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 2.2rem 3rem 4.8rem;
+    }
+
+    .slide {
+      width: min(1160px, 100%);
+      height: min(690px, calc(100svh - 7rem));
+      min-height: 500px;
+      position: relative;
+      display: none;
+      overflow: hidden;
+      padding: clamp(1.8rem, 3.8vw, 3.4rem);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      animation: slideEnter .32s cubic-bezier(.22, 1, .36, 1) both;
+    }
+
+    .slide.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes slideEnter {
+      from { opacity: 0; transform: translateY(10px) scale(.994); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Header & typography */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: .6rem;
+      margin: 0 0 .9rem;
+      color: var(--brand);
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 24px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--coral);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { letter-spacing: -.035em; }
+
+    h1 {
+      max-width: 820px;
+      margin-bottom: 1rem;
+      font-size: clamp(2.5rem, 5.2vw, 4.4rem);
+      line-height: 1.01;
+      font-weight: 780;
+    }
+
+    h2 {
+      max-width: 900px;
+      margin-bottom: .65rem;
+      font-size: clamp(1.75rem, 3.2vw, 2.7rem);
+      line-height: 1.08;
+      font-weight: 750;
+    }
+
+    h3 {
+      margin-bottom: .45rem;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .lead {
+      max-width: 780px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: clamp(.98rem, 1.45vw, 1.16rem);
+      line-height: 1.55;
+    }
+
+    code, .mono {
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: .88em;
+      font-weight: 650;
+      color: var(--brand-strong);
+      background: var(--code-bg);
+      padding: .12rem .42rem;
+      border-radius: 6px;
+    }
+
+    /* Cover */
+    .cover {
+      justify-content: center;
+      background:
+        radial-gradient(circle at 86% 24%, var(--brand-pale), transparent 24rem),
+        radial-gradient(circle at 12% 88%, var(--coral-pale), transparent 20rem),
+        var(--surface);
+    }
+
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1.35fr .85fr;
+      gap: 2.2rem;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover h1 span { color: var(--brand); }
+
+    .cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .55rem;
+      margin-top: 1.75rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      padding: .45rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-soft);
+      font-size: .82rem;
+      font-weight: 600;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand);
+    }
+
+    .cover-panel {
+      padding: 1.35rem;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--surface-soft);
+      display: grid;
+      gap: .7rem;
+    }
+
+    .cover-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .65rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      font-size: .88rem;
+    }
+
+    .cover-stat strong { color: var(--brand); font-weight: 750; }
+
+    /* Grids & Cards */
+    .grid-2, .grid-3, .grid-4 {
+      display: grid;
+      gap: .95rem;
+      margin-top: auto;
+      padding-top: 1.25rem;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      min-width: 0;
+      padding: 1.15rem;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card.accent {
+      background: var(--brand-pale);
+      border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+    }
+
+    .card.warm {
+      background: var(--coral-pale);
+      border-color: color-mix(in srgb, var(--coral) 28%, var(--line));
+    }
+
+    .card p, .card li {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.48;
+    }
+
+    .card ul { margin: .45rem 0 0; padding-left: 1.1rem; }
+    .card li + li { margin-top: .3rem; }
+
+    .icon-box {
+      display: grid;
+      place-items: center;
+      width: 2.35rem;
+      height: 2.35rem;
+      margin-bottom: .8rem;
+      border-radius: 11px;
+      background: var(--brand-pale);
+      color: var(--brand-strong);
+      flex-shrink: 0;
+    }
+
+    .card.warm .icon-box {
+      background: rgba(201, 104, 70, .18);
+      color: var(--coral);
+    }
+
+    /* Architecture Diagram */
+    .arch-wrapper {
+      margin: auto 0;
+      padding: 1.15rem;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--surface-soft);
+      display: grid;
+      gap: .95rem;
+    }
+
+    .arch-top {
+      display: grid;
+      grid-template-columns: 1fr auto 1.25fr auto 1.25fr;
+      align-items: stretch;
+      gap: .65rem;
+    }
+
+    .arch-box {
+      padding: .9rem .95rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: .25rem;
+    }
+
+    .arch-box.highlight {
+      border-color: var(--brand);
+      background: var(--brand-pale);
+    }
+
+    .arch-box strong { font-size: .95rem; }
+    .arch-box small { color: var(--muted); font-size: .82rem; line-height: 1.38; }
+
+    .port-badge {
+      display: inline-block;
+      align-self: flex-start;
+      margin-top: .2rem;
+      padding: .12rem .45rem;
+      border-radius: 999px;
+      background: var(--elevated);
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: .74rem;
+      font-weight: 700;
+      color: var(--brand-strong);
+    }
+
+    .arch-conn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--brand);
+      font-weight: 750;
+      font-size: .75rem;
+      text-align: center;
+      gap: .15rem;
+    }
+
+    .arch-conn span.arrow { font-size: 1.25rem; line-height: 1; }
+
+    .arch-services {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .75rem;
+    }
+
+    .arch-service-card {
+      padding: .85rem .95rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      display: grid;
+      gap: .3rem;
+    }
+
+    .arch-service-card .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .4rem;
+    }
+
+    .arch-service-card small { color: var(--muted); font-size: .81rem; line-height: 1.35; }
+
+    .db-chip {
+      margin-top: .15rem;
+      font-size: .76rem;
+      color: var(--muted);
+      padding: .25rem .5rem;
+      border-radius: 8px;
+      background: var(--elevated);
+      font-family: "Cascadia Code", Consolas, monospace;
+    }
+
+    .eureka-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .6rem;
+      padding: .7rem 1rem;
+      border: 1px dashed var(--brand);
+      border-radius: 12px;
+      background: var(--surface);
+      font-size: .86rem;
+    }
+
+    /* Flow steps */
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: .6rem;
+      margin: auto 0;
+      counter-reset: flow;
+    }
+
+    .flow-step {
+      position: relative;
+      padding: 1rem .9rem;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface-soft);
+      counter-increment: flow;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .flow-step::before {
+      content: "0" counter(flow);
+      margin-bottom: .65rem;
+      color: var(--brand);
+      font-size: .78rem;
+      font-weight: 850;
+      letter-spacing: .12em;
+    }
+
+    .flow-step:not(:last-child)::after {
+      content: "›";
+      position: absolute;
+      top: 44%;
+      right: -.58rem;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 1.15rem;
+      height: 1.45rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--brand);
+      font-size: 1.1rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .flow-step strong { display: block; margin-bottom: .35rem; font-size: .95rem; }
+    .flow-step p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.42; }
+
+    /* Callout */
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: .75rem;
+      margin-top: auto;
+      padding: .85rem 1.1rem;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--coral);
+      border-radius: 12px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.48;
+    }
+
+    .callout strong { color: var(--ink); }
+
+    /* Interactive tabs / scenario switcher */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .45rem;
+      margin-top: .85rem;
+    }
+
+    .tab-btn {
+      padding: .42rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all .18s ease;
+    }
+
+    .tab-btn:hover { border-color: var(--brand); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .tab-btn.active { color: #10201c; }
+
+    .scenario-box {
+      margin-top: .8rem;
+      padding: 1rem 1.15rem;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface-soft);
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .scenario-meta h3 { margin-bottom: .35rem; font-size: 1rem; }
+    .scenario-meta p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+
+    .status-pill {
+      display: inline-block;
+      margin-bottom: .45rem;
+      padding: .2rem .55rem;
+      border-radius: 8px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: .78rem;
+      font-weight: 750;
+    }
+    .status-pill.ok { background: var(--brand-pale); color: var(--brand-strong); }
+    .status-pill.warn { background: var(--amber-pale); color: var(--amber); }
+    .status-pill.err { background: var(--danger-pale); color: var(--danger); }
+
+    pre.code-block {
+      margin: 0;
+      padding: .8rem .95rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--code-bg);
+      color: var(--ink);
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: .78rem;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Stack grid */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .85rem;
+      margin: auto 0;
+      padding-top: 1rem;
+    }
+
+    .stack-item {
+      padding: .95rem 1.1rem;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--brand);
+      border-radius: 14px;
+      background: var(--surface-soft);
+    }
+
+    .stack-item strong { display: block; margin-bottom: .25rem; font-size: .98rem; }
+    .stack-item span { color: var(--muted); font-size: .88rem; line-height: 1.45; display: block; }
+
+    /* Notifications status cards */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .85rem;
+      margin: 1rem 0;
+    }
+
+    .status-card {
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface-soft);
+    }
+
+    .status-card strong { display: block; margin-bottom: .35rem; font-size: .96rem; }
+    .status-card p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.45; }
+    .status-card .sent { color: var(--brand); }
+    .status-card .skipped { color: var(--amber); }
+    .status-card .failed { color: var(--danger); }
+
+    /* Endpoints table */
+    .endpoint-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .55rem;
+      margin-top: .95rem;
+    }
+
+    .endpoint-row {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      gap: .35rem .6rem;
+      align-items: center;
+      padding: .62rem .8rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-soft);
+      font-size: .84rem;
+    }
+
+    .endpoint-row.hidden { display: none; }
+
+    .method {
+      text-align: center;
+      padding: .18rem .4rem;
+      border-radius: 7px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: .73rem;
+      font-weight: 800;
+    }
+
+    .method.get { background: var(--brand-pale); color: var(--brand-strong); }
+    .method.post { background: var(--coral-pale); color: var(--coral); }
+    .method.del { background: var(--danger-pale); color: var(--danger); }
+
+    .endpoint-row p {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.35;
+    }
+    .svc-tag {
+      font-size: .74rem;
+      color: var(--muted);
+      padding: .15rem .5rem;
+      border-radius: 999px;
+      background: var(--elevated);
+      white-space: nowrap;
+    }
+
+    /* Routes & Frontend preview */
+    .route-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+      margin-top: .55rem;
+    }
+
+    /* Closing */
+    .closing {
+      justify-content: center;
+      background:
+        radial-gradient(circle at 80% 25%, var(--brand-pale), transparent 26rem),
+        var(--surface);
+    }
+
+    .closing h2 { font-size: clamp(2.3rem, 4.8vw, 4rem); max-width: 780px; }
+
+    /* Slide index */
+    .slide-index {
+      position: absolute;
+      right: 1.9rem;
+      bottom: 1.3rem;
+      color: var(--muted);
+      font-size: .76rem;
+      font-weight: 750;
+      letter-spacing: .1em;
+    }
+
+    /* Bottom controls */
+    .controls {
+      position: fixed;
+      right: 0;
+      bottom: .65rem;
+      left: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      pointer-events: none;
+    }
+
+    .controls-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      padding: .38rem .65rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, .10);
+    }
+
+    .control-btn {
+      display: grid;
+      width: 2.25rem;
+      height: 2.25rem;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+    }
+
+    .control-btn:hover:not(:disabled) {
+      background: var(--elevated);
+      border-color: var(--line);
+      color: var(--brand);
+    }
+
+    .control-btn:disabled { opacity: .35; cursor: default; }
+
+    .divider-v {
+      width: 1px;
+      height: 1.35rem;
+      background: var(--line);
+      margin: 0 .15rem;
+    }
+
+    .dots { display: flex; gap: .32rem; margin: 0 .25rem; }
+    .dot {
+      width: .45rem;
+      height: .45rem;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: var(--line-strong);
+      cursor: pointer;
+      transition: width .2s ease, background-color .2s ease;
+    }
+    .dot.active { width: 1.35rem; background: var(--brand); }
+
+    .help {
+      position: fixed;
+      right: 1.4rem;
+      bottom: 1.15rem;
+      color: var(--muted);
+      font-size: .74rem;
+      opacity: .85;
+    }
+
+    /* Overview modal */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      place-items: center;
+      padding: 2rem;
+      background: rgba(15, 24, 21, .72);
+      backdrop-filter: blur(6px);
+    }
+
+    .overview-modal.open { display: grid; }
+
+    .overview-panel {
+      width: min(980px, 100%);
+      max-height: 85svh;
+      overflow-y: auto;
+      padding: 1.5rem;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .overview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: .75rem;
+    }
+
+    .overview-card {
+      text-align: left;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: border-color .16s ease, transform .16s ease;
+    }
+
+    .overview-card:hover { border-color: var(--brand); transform: translateY(-2px); }
+    .overview-card.current { border-color: var(--brand); background: var(--brand-pale); }
+    .overview-card small { display: block; color: var(--brand); font-weight: 750; margin-bottom: .25rem; }
+    .overview-card strong { display: block; font-size: .92rem; line-height: 1.35; }
+
+    @media (max-width: 860px) {
+      body { overflow: auto; }
+      .deck { padding: 1rem 1rem 5.2rem; }
+      .slide { height: auto; min-height: calc(100svh - 6.8rem); padding: 1.6rem 1.25rem 3.3rem; border-radius: 22px; }
+      .cover-grid, .scenario-box, .grid-2, .grid-3, .grid-4, .stack-grid, .status-grid, .arch-services, .endpoint-list {
+        grid-template-columns: 1fr;
+      }
+      .arch-top { grid-template-columns: 1fr; }
+      .arch-conn { transform: rotate(90deg); padding: .2rem 0; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step:not(:last-child)::after { content: "⌄"; top: auto; right: 50%; bottom: -.75rem; transform: translateX(50%); }
+      .endpoint-row { grid-template-columns: 64px 1fr auto; }
+      .help { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 0; }
+      body { overflow: visible; background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .deck { display: block; min-height: 0; padding: 0; }
+      .slide, .slide.active {
+        display: flex !important;
+        width: 100vw;
+        height: 100vh;
+        min-height: 0;
+        padding: 2.2rem 3rem;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        animation: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .controls, .help, .progress-track, .overview-modal { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress"></div></div>
+
+  <main class="deck" aria-label="Presentación del sistema de citas médicas">
+    <!-- 01 PORTADA -->
+    <section class="slide cover active" data-title="Portada" aria-label="Portada">
+      <div class="cover-grid">
+        <div>
+          <p class="eyebrow">Programación de Servicios Web · Proyecto Final</p>
+          <h1>Sistema de <span>Citas Médicas</span></h1>
+          <p class="lead">Una aplicación web para registrar pacientes, agendar citas sin que se empalmen y avisar por WhatsApp. Está hecha con varios servicios pequeños que trabajan juntos.</p>
+          <div class="cover-meta">
+            <span class="pill"><span class="pill-dot"></span>Java 17 · Spring Boot 4.1.1</span>
+            <span class="pill"><span class="pill-dot"></span>Spring Cloud 2025.1.3</span>
+            <span class="pill"><span class="pill-dot"></span>React 19 · TypeScript</span>
+            <span class="pill"><span class="pill-dot"></span>Docker Compose (5 contenedores)</span>
+          </div>
+        </div>
+        <aside class="cover-panel" aria-label="Resumen técnico">
+          <div class="cover-stat"><span>Directorio de servicios</span><strong>Eureka :8761</strong></div>
+          <div class="cover-stat"><span>Pacientes</span><strong>patient-service :8081</strong></div>
+          <div class="cover-stat"><span>Citas y reglas</span><strong>appointment-service :8082</strong></div>
+          <div class="cover-stat"><span>Avisos por WhatsApp</span><strong>notification-service :8083</strong></div>
+          <div class="cover-stat"><span>Pantalla web + Nginx</span><strong>frontend :3000</strong></div>
+        </aside>
+      </div>
+      <span class="slide-index">01 / 11</span>
+    </section>
+
+    <!-- 02 PROPÓSITO -->
+    <section class="slide" data-title="Propósito del sistema" aria-label="Propósito del sistema">
+      <p class="eyebrow">01 · Propósito y alcance</p>
+      <h2>De la reserva a la confirmación, cada parte con su trabajo.</h2>
+      <p class="lead">En lugar de un solo programa grande, cada tarea es un servicio aparte, con su propia base de datos y sus propias validaciones. Si uno falla, los demás pueden seguir funcionando.</p>
+      <div class="grid-3">
+        <article class="card accent">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>Pacientes</h3>
+          <p>Se registran y consultan en un solo lugar. Se revisan los datos y no se permite repetir el correo (<code>409 Conflict</code> si ya existe).</p>
+        </article>
+        <article class="card warm">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </div>
+          <h3>Citas sin empalmes</h3>
+          <p>Se reservan y cancelan citas. Antes de guardar, se confirma que el paciente exista y que ni el médico ni el paciente tengan otra cita a la misma hora.</p>
+        </article>
+        <article class="card">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3>Confirmación con historial</h3>
+          <p>El aviso sale por WhatsApp (API de Meta) solo si el paciente lo autorizó (<code>whatsappOptIn</code>), y cada intento queda guardado.</p>
+        </article>
+      </div>
+      <span class="slide-index">02 / 11</span>
+    </section>
+
+    <!-- 03 ARQUITECTURA -->
+    <section class="slide" data-title="Arquitectura de microservicios" aria-label="Arquitectura de microservicios">
+      <p class="eyebrow">02 · Arquitectura distribuida</p>
+      <h2>Cinco contenedores que trabajan juntos.</h2>
+      <div class="arch-wrapper">
+        <div class="arch-top">
+          <div class="arch-box">
+            <strong>Navegador / Cliente</strong>
+            <small>Pantalla web en React<br>o Postman / PowerShell</small>
+            <span class="port-badge">:3000 / :5173</span>
+          </div>
+          <div class="arch-conn"><span class="arrow">→</span><span>HTTP /api/*</span></div>
+          <div class="arch-box highlight">
+            <strong>Nginx (puerta de entrada)</strong>
+            <small>Muestra la página y manda cada petición <code>/api/*</code> al servicio que corresponde</small>
+            <span class="port-badge">Una sola dirección · Sin CORS</span>
+          </div>
+          <div class="arch-conn"><span class="arrow">→</span><span>Reenvía</span></div>
+          <div class="arch-box">
+            <strong>appointment-service</strong>
+            <small>Revisa los datos, agenda la cita y pide el aviso</small>
+            <span class="port-badge">:8082 · H2 appointments</span>
+          </div>
+        </div>
+
+        <div class="arch-services">
+          <div class="arch-service-card">
+            <div class="head"><strong>patient-service</strong><span class="port-badge">:8081</span></div>
+            <small>Citas le pregunta aquí si el paciente existe (con <code>PatientClient</code>, OpenFeign).</small>
+            <div class="db-chip">jdbc:h2:mem:patients</div>
+          </div>
+          <div class="arch-service-card">
+            <div class="head"><strong>notification-service</strong><span class="port-badge">:8083</span></div>
+            <small>Citas le pide el aviso (con <code>NotificationClient</code>, OpenFeign) y este habla con Meta.</small>
+            <div class="db-chip">jdbc:h2:mem:notifications</div>
+          </div>
+          <div class="arch-service-card">
+            <div class="head"><strong>eureka-server</strong><span class="port-badge">:8761</span></div>
+            <small>Lleva la lista de servicios activos (<code>UP</code>) para que se encuentren entre sí.</small>
+            <div class="db-chip">/eureka/apps</div>
+          </div>
+        </div>
+
+        <div class="eureka-bar">
+          <span><strong>Una base de datos por servicio:</strong> cada uno guarda sus datos aparte, en H2 en memoria.</span>
+          <span><strong>Cómo se hablan:</strong> los servicios se buscan por nombre en Eureka, sin direcciones IP fijas.</span>
+        </div>
+      </div>
+      <span class="slide-index">03 / 11</span>
+    </section>
+
+    <!-- 04 PETICIÓN Y PROXY NGINX -->
+    <section class="slide" data-title="Flujo de red y Nginx" aria-label="Flujo de red y Nginx">
+      <p class="eyebrow">03 · Cómo llega una petición</p>
+      <h2>Del navegador al servicio, sin abrir los puertos internos.</h2>
+      <p class="lead">Nginx es la única puerta de entrada (<code>:3000</code>). Mientras se desarrolla, Vite hace lo mismo en <code>:5173</code>.</p>
+      <div class="flow">
+        <article class="flow-step"><strong>Pantalla web</strong><p>Manda <code>POST /api/appointments</code> a la misma dirección desde la que se cargó.</p></article>
+        <article class="flow-step"><strong>Nginx</strong><p>Quita el <code>/api</code> de la ruta y busca el contenedor correcto (DNS <code>127.0.0.11</code>).</p></article>
+        <article class="flow-step"><strong>Servicio de citas</strong><p><code>appointment-service:8082</code> recibe <code>/appointments</code>.</p></article>
+        <article class="flow-step"><strong>Consultas internas</strong><p>Con OpenFeign pregunta a <code>patient-service</code> y pide el aviso a <code>notification-service</code>.</p></article>
+        <article class="flow-step"><strong>Respuesta</strong><p>Devuelve <code>201 Created</code> con la cita, o un error con su explicación.</p></article>
+      </div>
+      <div class="callout">
+        <span>↳</span>
+        <span><strong>Detalle de <code>nginx.conf</code>:</strong> Nginx vuelve a buscar la dirección de cada servicio cada 10 segundos (<code>resolver 127.0.0.11 valid=10s</code>). Así, si un contenedor se reinicia y cambia de IP, no aparece el error <code>502 Bad Gateway</code>.</span>
+      </div>
+      <span class="slide-index">04 / 11</span>
+    </section>
+
+    <!-- 05 STACK TECNOLÓGICO -->
+    <section class="slide" data-title="Stack tecnológico" aria-label="Stack tecnológico">
+      <p class="eyebrow">04 · Tecnologías</p>
+      <h2>Herramientas usadas y cómo se empaqueta todo con Docker.</h2>
+      <div class="stack-grid">
+        <div class="stack-item">
+          <strong>Servidor · Java 17</strong>
+          <span>Spring Boot <code>4.1.1</code> · Spring Cloud <code>2025.1.3</code> · validación de datos (<code>@Valid</code>) · Maven (<code>mvnw</code>) para compilar.</span>
+        </div>
+        <div class="stack-item">
+          <strong>Encontrarse y llamarse</strong>
+          <span>Eureka (lista de servicios) · OpenFeign para que un servicio llame a otro como si fuera una función de Java.</span>
+        </div>
+        <div class="stack-item">
+          <strong>Pantalla web · React 19 + TypeScript</strong>
+          <span>Vite 8 · Tailwind CSS v4 · React Router v7 · Recharts (gráficas) · Motion (animaciones) · Sonner (avisos) · Lucide (iconos).</span>
+        </div>
+        <div class="stack-item">
+          <strong>Datos y contenedores</strong>
+          <span>Spring Data JPA + H2 en memoria · Docker en dos etapas: se compila con <code>temurin:17-jdk</code> y se ejecuta con <code>17-jre</code>, con un usuario sin permisos de administrador (<code>spring</code>).</span>
+        </div>
+      </div>
+      <div class="callout">
+        <span>↳</span>
+        <span><strong>Arranque en orden:</strong> <code>docker-compose.yml</code> espera a que Eureka esté sano (<code>healthcheck</code>) antes de iniciar los 3 servicios, y a que los 3 estén listos (<code>healthy</code>) antes de iniciar Nginx.</span>
+      </div>
+      <span class="slide-index">05 / 11</span>
+    </section>
+
+    <!-- 06 REGLAS DE NEGOCIO INTERACTIVAS -->
+    <section class="slide" data-title="Flujo de reserva y reglas" aria-label="Flujo de reserva y reglas">
+      <p class="eyebrow">05 · Reglas de la reserva (interactivo)</p>
+      <h2>Qué revisa el sistema al reservar una cita (<code>POST /appointments</code>).</h2>
+      <p class="lead">Elige un caso para ver qué responde el sistema:</p>
+
+      <div class="tabs" role="tablist" aria-label="Escenarios de reserva">
+        <button class="tab-btn active" type="button" data-scenario="ok">201 Created · Reserva correcta</button>
+        <button class="tab-btn" type="button" data-scenario="notfound">404 Not Found · El paciente no existe</button>
+        <button class="tab-btn" type="button" data-scenario="conflict">409 Conflict · Horario ocupado</button>
+        <button class="tab-btn" type="button" data-scenario="unavailable">503 Unavailable · Servicio sin respuesta</button>
+      </div>
+
+      <div class="scenario-box" id="scenario-box">
+        <div class="scenario-meta">
+          <span class="status-pill ok" id="sc-badge">HTTP 201 Created</span>
+          <h3 id="sc-title">El paciente existe y el horario está libre</h3>
+          <p id="sc-desc">1. Pregunta al servicio de pacientes si el paciente existe.<br>2. Revisa que ni el médico ni el paciente tengan otra cita activa (no cancelada) a esa hora.<br>3. Guarda la cita y pide el aviso de WhatsApp.</p>
+        </div>
+        <pre class="code-block" id="sc-json">{
+  "id": 4,
+  "patientId": 1,
+  "doctorName": "Dr. Roberto Gomez",
+  "dateTime": "2026-11-28T10:00:00",
+  "reason": "Chequeo general",
+  "status": "CONFIRMED"
+}</pre>
+      </div>
+      <span class="slide-index">06 / 11</span>
+    </section>
+
+    <!-- 07 TOLERANCIA A FALLOS Y CANCELACIÓN -->
+    <section class="slide" data-title="Resiliencia y cancelación" aria-label="Resiliencia y cancelación">
+      <p class="eyebrow">06 · Cuando algo falla y al cancelar</p>
+      <h2>Si falla el aviso, la cita se guarda; si se cancela, el horario se libera.</h2>
+      <div class="grid-2">
+        <article class="card accent">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Qué pasa si un servicio se cae</h3>
+          <p>La llamada a <code>notification-service</code> está protegida con <code>try / catch (FeignException)</code>, para que un error ahí no tire toda la reserva.</p>
+          <ul>
+            <li>Si <code>patient-service</code> se cae, no se puede reservar (<code>503</code>), porque primero hay que confirmar quién es el paciente.</li>
+            <li>Si <code>notification-service</code> se cae, se anota una advertencia en el registro y la cita <strong>sí se confirma</strong> (<code>201</code>).</li>
+          </ul>
+        </article>
+        <article class="card warm">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </div>
+          <h3>Cancelar una cita (<code>DELETE</code>)</h3>
+          <p><code>DELETE /appointments/{id}</code> no borra la cita: cambia su estado a <code>CANCELLED</code> y responde <code>204 No Content</code>, así queda el historial.</p>
+          <ul>
+            <li>Al revisar empalmes se ignoran las citas canceladas (<code>StatusNot(CANCELLED)</code>).</li>
+            <li>El horario queda libre al instante para otra reserva.</li>
+          </ul>
+        </article>
+      </div>
+      <div class="callout">
+        <span>↳</span>
+        <span><strong>Errores fáciles de entender:</strong> el sistema devuelve el motivo exacto en <code>message</code>, y los datos mal escritos (<code>@Valid</code>) en <code>errors</code> con código <code>400</code>, en lugar de mensajes genéricos.</span>
+      </div>
+      <span class="slide-index">07 / 11</span>
+    </section>
+
+    <!-- 08 NOTIFICACIONES WHATSAPP -->
+    <section class="slide" data-title="Notificaciones por WhatsApp" aria-label="Notificaciones por WhatsApp">
+      <p class="eyebrow">07 · Servicio de notificaciones (:8083)</p>
+      <h2>Avisos por WhatsApp, solo si el paciente lo autorizó.</h2>
+      <p class="lead">Está preparado para usar una plantilla en español mexicano (<code>es_MX</code>): <em>"Su cita con &#123;&#123;1&#125;&#125; está confirmada para el &#123;&#123;2&#125;&#125;."</em></p>
+
+      <div class="status-grid">
+        <div class="status-card">
+          <strong class="sent">SENT · Enviada</strong>
+          <p>Meta aceptó la solicitud y devolvió un identificador (<code>providerMessageId</code>). Saber si el mensaje se entregó o se leyó requeriría un webhook público.</p>
+        </div>
+        <div class="status-card">
+          <strong class="skipped">SKIPPED · Omitida</strong>
+          <p><code>whatsappOptIn</code> es <code>false</code> o está vacío. No se contacta a Meta y el motivo queda en el historial.</p>
+        </div>
+        <div class="status-card">
+          <strong class="failed">FAILED · Fallida</strong>
+          <p>Falló la red o faltan las credenciales. Se guarda un <code>deliveryError</code> y la cita no se ve afectada.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <span>!</span>
+        <span><strong>Estado:</strong> la integración está lista, pero aún falta el registro en Meta (cuenta, credenciales y plantilla aprobada) para enviar mensajes reales. Las credenciales (<code>WHATSAPP_META_ACCESS_TOKEN</code>, <code>PHONE_NUMBER_ID</code>, <code>GRAPH_API_VERSION</code>, <code>TEMPLATE_NAME</code>) se leen de variables de entorno o de un archivo <code>.env</code> que Git ignora.</span>
+      </div>
+      <span class="slide-index">08 / 11</span>
+    </section>
+
+    <!-- 09 CATÁLOGO API -->
+    <section class="slide" data-title="API REST principal" aria-label="API REST principal">
+      <p class="eyebrow">08 · API REST</p>
+      <h2>Las rutas que ofrece cada servicio.</h2>
+
+      <div class="tabs" role="tablist" aria-label="Filtrar endpoints por servicio">
+        <button class="tab-btn active" type="button" data-filter="all">Todos (10)</button>
+        <button class="tab-btn" type="button" data-filter="patients">patient-service :8081</button>
+        <button class="tab-btn" type="button" data-filter="appointments">appointment-service :8082</button>
+        <button class="tab-btn" type="button" data-filter="notifications">notification-service :8083</button>
+      </div>
+
+      <div class="endpoint-list" id="endpoint-list">
+        <div class="endpoint-row" data-svc="patients"><span class="method get">GET</span><code>/patients</code><span class="svc-tag">Pacientes</span><p>Lista todos los pacientes registrados.</p></div>
+        <div class="endpoint-row" data-svc="patients"><span class="method get">GET</span><code>/patients/{id}</code><span class="svc-tag">Pacientes</span><p>Un paciente por su ID, o <code>404 Not Found</code>.</p></div>
+        <div class="endpoint-row" data-svc="patients"><span class="method post">POST</span><code>/patients</code><span class="svc-tag">Pacientes</span><p>Registra un paciente; revisa los datos y que el correo no se repita (<code>201</code> / <code>409</code>).</p></div>
+        <div class="endpoint-row" data-svc="appointments"><span class="method get">GET</span><code>/appointments?patientId=</code><span class="svc-tag">Citas</span><p>Lista citas; filtro opcional por paciente.</p></div>
+        <div class="endpoint-row" data-svc="appointments"><span class="method get">GET</span><code>/appointments/{id}</code><span class="svc-tag">Citas</span><p>Una cita por su ID.</p></div>
+        <div class="endpoint-row" data-svc="appointments"><span class="method post">POST</span><code>/appointments</code><span class="svc-tag">Citas</span><p>Reserva la cita: revisa al paciente, evita empalmes y pide el aviso de WhatsApp.</p></div>
+        <div class="endpoint-row" data-svc="appointments"><span class="method del">DELETE</span><code>/appointments/{id}</code><span class="svc-tag">Citas</span><p>Cancela la cita (<code>CANCELLED</code>) y libera el horario (<code>204</code>).</p></div>
+        <div class="endpoint-row" data-svc="notifications"><span class="method get">GET</span><code>/notifications?patientId=&amp;appointmentId=</code><span class="svc-tag">Notificaciones</span><p>Historial de avisos, filtrable por paciente o cita.</p></div>
+        <div class="endpoint-row" data-svc="notifications"><span class="method get">GET</span><code>/notifications/{id}</code><span class="svc-tag">Notificaciones</span><p>Un aviso por su ID.</p></div>
+        <div class="endpoint-row" data-svc="notifications"><span class="method post">POST</span><code>/notifications</code><span class="svc-tag">Notificaciones</span><p>Revisa si el paciente autorizó y envía la plantilla de WhatsApp.</p></div>
+      </div>
+      <span class="slide-index">09 / 11</span>
+    </section>
+
+    <!-- 10 FRONTEND SPA -->
+    <section class="slide" data-title="Experiencia Frontend" aria-label="Experiencia Frontend">
+      <p class="eyebrow">09 · Pantalla web: React 19 + TypeScript</p>
+      <h2>Una interfaz que se adapta a cualquier pantalla, con gráficas, agenda semanal y modo claro u oscuro.</h2>
+      <div class="grid-2">
+        <article class="card accent">
+          <h3>Secciones principales</h3>
+          <ul>
+            <li><strong>Panel (<code>/</code>):</strong> resumen con números y gráficas (<code>recharts</code>): pastel de estados, barras por médico y línea de los últimos 7 días.</li>
+            <li><strong>Agenda (<code>/citas</code>):</strong> se puede ver como tabla o como calendario semanal, con etiquetas por médico y una ventana para confirmar la cancelación.</li>
+            <li><strong>Servicios (<code>/servicios</code>):</strong> muestra si cada servicio está activo y tiene enlaces a Eureka y a las consolas H2.</li>
+          </ul>
+          <div class="route-chips">
+            <code>/</code><code>/pacientes</code><code>/pacientes/nuevo</code><code>/citas</code><code>/citas/nueva</code><code>/notificaciones</code><code>/servicios</code>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Detalles de uso y rendimiento</h3>
+          <ul>
+            <li><strong>Carga por partes:</strong> cada página se carga cuando se necesita (<code>React.lazy</code> + <code>Suspense</code>), así abre más rápido; <code>recharts</code> solo se descarga al abrir las gráficas.</li>
+            <li><strong>Modo claro u oscuro:</strong> la elección se guarda en el navegador (<code>localStorage</code>) y no parpadea al abrir.</li>
+            <li><strong>Avisos claros:</strong> marcadores mientras carga, pantallas vacías con ilustración, animaciones suaves (<code>motion</code>) y mensajes emergentes (<code>sonner</code>).</li>
+          </ul>
+        </article>
+      </div>
+      <span class="slide-index">10 / 11</span>
+    </section>
+
+    <!-- 11 CIERRE -->
+    <section class="slide closing" data-title="Cierre y demo" aria-label="Cierre y demo">
+      <p class="eyebrow">10 · Conclusiones y demostración</p>
+      <h2>Un sistema por partes, que se levanta con un solo comando.</h2>
+      <p class="lead">A lo largo de 9 sesiones se juntaron: directorio de servicios, validación entre servicios, integración con WhatsApp, Docker y una pantalla web moderna.</p>
+      <p class="lead"><strong>Trabajo futuro:</strong> alta en Meta para envío real de mensajes y autenticación por roles (doctor y paciente).</p>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Levantar el sistema</h3>
+          <p><code>docker compose up --build</code> enciende Eureka, los 3 servicios Java y Nginx.</p>
+        </article>
+        <article class="card">
+          <h3>Explorar la interfaz</h3>
+          <p>La pantalla web en <code>http://localhost:3000</code> y el panel de Eureka en <code>:8761</code>.</p>
+        </article>
+        <article class="card accent">
+          <h3>Gracias por su atención</h3>
+          <p>Fin de la presentación.</p>
+        </article>
+      </div>
+      <span class="slide-index">11 / 11</span>
+    </section>
+  </main>
+
+  <!-- Controles inferiores -->
+  <nav class="controls" aria-label="Controles de presentación">
+    <div class="controls-bar">
+      <button class="control-btn" id="prev" type="button" aria-label="Diapositiva anterior" title="Anterior (←)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="dots" id="dots" aria-label="Ir a diapositiva"></div>
+      <button class="control-btn" id="next" type="button" aria-label="Siguiente diapositiva" title="Siguiente (→)">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="divider-v" aria-hidden="true"></div>
+      <button class="control-btn" id="overview-btn" type="button" aria-label="Vista general de diapositivas" title="Índice (G)">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </button>
+      <button class="control-btn" id="theme-btn" type="button" aria-label="Cambiar tema claro/oscuro" title="Tema (T)">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <button class="control-btn" id="fullscreen-btn" type="button" aria-label="Pantalla completa" title="Pantalla completa (F)">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </div>
+  </nav>
+  <p class="help">← → navegar · G índice · T tema · F pantalla completa · Ctrl+P PDF</p>
+
+  <!-- Modal índice de diapositivas -->
+  <div class="overview-modal" id="overview-modal" role="dialog" aria-modal="true" aria-label="Índice de diapositivas">
+    <div class="overview-panel">
+      <div class="overview-header">
+        <h3 style="margin:0;">Índice de la presentación</h3>
+        <button class="tab-btn" id="close-overview" type="button">Cerrar (Esc)</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const dots = document.getElementById("dots");
+      const previous = document.getElementById("prev");
+      const next = document.getElementById("next");
+      const progress = document.getElementById("progress");
+      const overviewModal = document.getElementById("overview-modal");
+      const overviewGrid = document.getElementById("overview-grid");
+      const overviewBtn = document.getElementById("overview-btn");
+      const closeOverview = document.getElementById("close-overview");
+      const themeBtn = document.getElementById("theme-btn");
+      const fullscreenBtn = document.getElementById("fullscreen-btn");
+      let current = 0;
+
+      // Build dots and overview cards
+      slides.forEach((slide, index) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "dot";
+        dot.setAttribute("aria-label", `Ir a la diapositiva ${index + 1}`);
+        dot.addEventListener("click", () => show(index));
+        dots.append(dot);
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "overview-card";
+        const num = String(index + 1).padStart(2, "0");
+        const title = slide.dataset.title || `Diapositiva ${num}`;
+        card.innerHTML = `<small>${num} / ${slides.length}</small><strong>${title}</strong>`;
+        card.addEventListener("click", () => {
+          show(index);
+          toggleOverview(false);
+        });
+        overviewGrid.append(card);
+      });
+
+      const indicators = Array.from(dots.children);
+      const overviewCards = Array.from(overviewGrid.children);
+
+      function show(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, position) => {
+          const active = position === current;
+          slide.classList.toggle("active", active);
+          slide.setAttribute("aria-hidden", String(!active));
+        });
+        indicators.forEach((dot, position) => {
+          const active = position === current;
+          dot.classList.toggle("active", active);
+          dot.setAttribute("aria-current", active ? "step" : "false");
+        });
+        overviewCards.forEach((card, position) => {
+          card.classList.toggle("current", position === current);
+        });
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+        document.title = `${String(current + 1).padStart(2, "0")} · Sistema Distribuido de Citas Médicas`;
+      }
+
+      function toggleOverview(force) {
+        const open = typeof force === "boolean" ? force : !overviewModal.classList.contains("open");
+        overviewModal.classList.toggle("open", open);
+      }
+
+      function toggleTheme() {
+        const root = document.documentElement;
+        const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+        root.dataset.theme = nextTheme;
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.content = nextTheme === "dark" ? "#182622" : "#f2eee4";
+        try { localStorage.setItem("presentacion-citas:theme", nextTheme); } catch (_) {}
+      }
+
+      try {
+        const savedTheme = localStorage.getItem("presentacion-citas:theme");
+        if (savedTheme === "dark" || savedTheme === "light") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (_) {}
+
+      previous.addEventListener("click", () => show(current - 1));
+      next.addEventListener("click", () => show(current + 1));
+      overviewBtn.addEventListener("click", () => toggleOverview());
+      closeOverview.addEventListener("click", () => toggleOverview(false));
+      overviewModal.addEventListener("click", (e) => {
+        if (e.target === overviewModal) toggleOverview(false);
+      });
+      themeBtn.addEventListener("click", toggleTheme);
+      fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+
+      // Interactive business rule scenarios (Slide 6)
+      const scenarios = {
+        ok: {
+          badge: "HTTP 201 Created",
+          cls: "ok",
+          title: "El paciente existe y el horario está libre",
+          desc: "1. Pregunta al servicio de pacientes si el paciente existe.<br>2. Revisa que ni el médico ni el paciente tengan otra cita activa (no cancelada) a esa hora.<br>3. Guarda la cita y pide el aviso de WhatsApp.",
+          json: `{\n  "id": 4,\n  "patientId": 1,\n  "doctorName": "Dr. Roberto Gomez",\n  "dateTime": "2026-11-28T10:00:00",\n  "reason": "Chequeo general",\n  "status": "CONFIRMED"\n}`
+        },
+        notfound: {
+          badge: "HTTP 404 Not Found",
+          cls: "err",
+          title: "El paciente no está registrado",
+          desc: "Al buscar al paciente <code>99999</code>, el servicio de pacientes responde que no existe. El sistema lo convierte en un <code>404</code> con un mensaje claro.",
+          json: `{\n  "status": 404,\n  "error": "Not Found",\n  "message": "No se puede reservar la cita: el paciente con id 99999 no existe."\n}`
+        },
+        conflict: {
+          badge: "HTTP 409 Conflict",
+          cls: "warn",
+          title: "El médico o el paciente ya tienen cita a esa hora",
+          desc: "Si el médico o el paciente ya tienen otra cita que no esté cancelada (<code>CANCELLED</code>) en la misma fecha y hora, se rechaza la reserva.",
+          json: `{\n  "status": 409,\n  "error": "Conflict",\n  "message": "Conflicto de agenda: El médico 'Dr. Roberto Gomez' ya tiene una cita reservada en el horario 2026-11-28T10:00"\n}`
+        },
+        unavailable: {
+          badge: "HTTP 503 Service Unavailable",
+          cls: "err",
+          title: "El servicio de pacientes no responde",
+          desc: "Si <code>patient-service</code> está caído o Eureka no lo encuentra, no se da por bueno al paciente y se responde <code>503</code>.",
+          json: `{\n  "status": 503,\n  "error": "Service Unavailable",\n  "message": "No se pudo contactar a patient-service para validar al paciente. Intente más tarde."\n}`
+        }
+      };
+
+      document.querySelectorAll("[data-scenario]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const data = scenarios[btn.dataset.scenario];
+          const badge = document.getElementById("sc-badge");
+          badge.textContent = data.badge;
+          badge.className = `status-pill ${data.cls}`;
+          document.getElementById("sc-title").textContent = data.title;
+          document.getElementById("sc-desc").innerHTML = data.desc;
+          document.getElementById("sc-json").textContent = data.json;
+        });
+      });
+
+      // Interactive endpoint filter (Slide 9)
+      document.querySelectorAll("[data-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const filter = btn.dataset.filter;
+          document.querySelectorAll("#endpoint-list .endpoint-row").forEach((row) => {
+            row.classList.toggle("hidden", filter !== "all" && row.dataset.svc !== filter);
+          });
+        });
+      });
+
+      // Keyboard navigation
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "Escape" && overviewModal.classList.contains("open")) {
+          toggleOverview(false);
+          return;
+        }
+        if (overviewModal.classList.contains("open")) return;
+
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          show(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(current - 1);
+        } else if (event.key === "Home") {
+          show(0);
+        } else if (event.key === "End") {
+          show(slides.length - 1);
+        } else if (event.key.toLowerCase() === "f") {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        } else if (event.key.toLowerCase() === "g") {
+          toggleOverview();
+        } else if (event.key.toLowerCase() === "t") {
+          toggleTheme();
+        }
+      });
+
+      // Touch swipe navigation
+      let touchStartX = 0;
+      document.addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      document.addEventListener("touchend", (e) => {
+        const delta = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(delta) > 55) {
+          if (delta < 0) show(current + 1);
+          else show(current - 1);
+        }
+      }, { passive: true });
+
+      show(0);
+    })();
+  </script>
+</body>
+</html>
